@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Chris Ryan Williams — artist and musician, Brooklyn NY.">
+<title>Chris Ryan Williams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ===== REBUILD (v2) — landing / "enter" page. Full-screen video, name on top, ENTER button.
+   Draft: lives at /enter.html and does not touch the current site. ===== */
+:root{
+  --fg:#f1eee8; --mute:rgba(241,238,232,.65); --line:rgba(241,238,232,.45);
+  --sans:"Space Grotesk",system-ui,sans-serif; --mono:"Space Mono",ui-monospace,Menlo,monospace;
+  --gut:clamp(16px,2.4vw,40px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0b0b0b;color:var(--fg);overflow:hidden}
+body{font:400 16px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+
+/* ---------- full-screen video ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:#0b0b0b center/cover no-repeat}
+/* the player is built at 2x size and shrunk (YouTube picks higher quality for bigger players);
+   it covers the whole screen at any shape, with a little overscan to hide YouTube's edges */
+.bg iframe{position:absolute;top:50%;left:50%;border:0;
+  width:200vw;height:112.5vw;min-height:200vh;min-width:355.56vh;
+  transform:translate(-50%,-50%) scale(.56);opacity:0;transition:opacity .25s ease}
+.bg.playing iframe{opacity:1;transition:opacity 1.2s ease}
+/* light shading only at the top and bottom so the name and button stay readable */
+.shade{position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.55))}
+
+/* ---------- name + enter ---------- */
+.name{position:fixed;top:0;left:0;right:0;margin:0;padding:calc(var(--gut)*.9) var(--gut) 0;
+  font:700 clamp(2.6rem,8.6vw,10.5rem)/.9 var(--sans);letter-spacing:-.045em;text-align:center;
+  text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.enter{position:fixed;left:50%;bottom:clamp(36px,9vh,110px);transform:translateX(-50%);
+  font:400 .9rem/1 var(--mono);letter-spacing:.32em;text-transform:uppercase;text-decoration:none;color:var(--fg);
+  padding:1.05em 2.2em 1.05em 2.52em;border:1px solid var(--line);background:rgba(10,10,10,.18);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .25s,color .25s,border-color .25s}
+.enter:hover,.enter:focus-visible{background:var(--fg);color:#0b0b0b;border-color:var(--fg);outline:none}
+
+/* small sound toggle, bottom-right */
+.snd{position:fixed;right:var(--gut);bottom:calc(var(--gut)*.8);font:400 .7rem var(--mono);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--mute);background:none;border:0;cursor:pointer;padding:.4em 0}
+.snd:hover{color:var(--fg)}
+.snd::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--mute);margin-right:.6em}
+.snd.on::before{background:var(--fg);box-shadow:0 0 8px var(--fg)}
+
+/* fade the page in */
+.name,.enter{animation:in 1.6s ease both}.enter{animation-delay:.5s}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@media (max-width:680px){ .name{font-size:13.5vw;line-height:.92} .snd{bottom:.8rem} }
+</style></head>
+<body>
+<div class="bg" id="bg"><div id="yt"></div></div><div class="shade"></div>
+
+<h1 class="name">Chris Ryan Williams</h1>
+<a class="enter" id="enter" href="index.html">Enter</a>
+<button class="snd" id="snd" type="button">Sound off</button>
+
+<script>
+(function(){
+  var VIDEO="3SW4U8RRF30";        // <- YouTube ID of the landing video
+  var ENTER_TO="index.html";      // <- where ENTER goes (the current home page for now)
+  var $=function(id){return document.getElementById(id)};
+  $("enter").href=ENTER_TO;
+
+  var bg=$("bg"), snd=$("snd"), player=null, playing=false, hideT=null;
+  bg.style.backgroundImage="url(https://i.ytimg.com/vi/"+VIDEO+"/maxresdefault.jpg)";
+  /* the video is only shown while it's actually playing, so YouTube's play button,
+     spinner and end screen stay hidden behind the still image */
+  var show=function(){ clearTimeout(hideT); bg.classList.add("playing"); };
+  var hide=function(ms){ clearTimeout(hideT); hideT=setTimeout(function(){ bg.classList.remove("playing"); },ms||0); };
+  window.onYouTubeIframeAPIReady=function(){
+    player=new YT.Player("yt",{
+      videoId:VIDEO, host:"https://www.youtube-nocookie.com",
+      playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,
+                  iv_load_policy:3,fs:0,cc_load_policy:0},
+      events:{
+        onReady:function(e){ var f=e.target.getIframe(); f.setAttribute("tabindex","-1"); f.setAttribute("aria-hidden","true");
+                             e.target.mute(); e.target.playVideo(); },
+        onStateChange:function(e){
+          var S=YT.PlayerState;
+          if(e.data===S.PLAYING){ playing=true; show(); }
+          else if(e.data===S.BUFFERING){ hide(700); }
+          else { playing=false; hide(0); if(e.data===S.ENDED||e.data===S.PAUSED){ player.seekTo(0,true); player.playVideo(); } }
+        }
+      }
+    });
+    /* loop just before the end so YouTube's end screen never appears */
+    setInterval(function(){
+      if(!player||!player.getDuration) return;
+      var d=player.getDuration(), t=player.getCurrentTime();
+      if(d>1&&t>d-0.6) player.seekTo(0,true);
+    },250);
+  };
+  var api=document.createElement("script"); api.src="https://www.youtube.com/iframe_api"; document.head.appendChild(api);
+
+  /* if a phone blocks autoplay, start on the first touch; resume when returning to the tab */
+  var kick=function(){ if(player&&player.playVideo&&!playing){ player.playVideo(); } };
+  ["pointerdown","touchend","keydown"].forEach(function(ev){ document.addEventListener(ev,kick,{passive:true}); });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) kick(); });
+  setTimeout(kick,1500);
+
+  snd.onclick=function(){
+    if(!player||!player.isMuted) return;
+    var m=player.isMuted();
+    if(m){ player.unMute(); player.setVolume(100); kick(); } else { player.mute(); }
+    snd.textContent=m?"Sound on":"Sound off"; snd.classList.toggle("on",m);
+  };
+  document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&document.activeElement===document.body) location.href=ENTER_TO; });
+})();
+</script>
+</body></html>
