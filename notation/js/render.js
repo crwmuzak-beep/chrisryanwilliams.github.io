@@ -1,15 +1,15 @@
 // Engraves the score with VexFlow and returns geometry for clicks, caret and playhead.
-import { KEYS, allStaves, layoutStaff, measureCount, measureTicks } from './model.js';
+import { KEYS, ARTICS, allStaves, layoutStaff, measureCount, measureTicks, writtenTr, writtenFifths } from './model.js';
 
 const VF = window.Vex.Flow;
-const { Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveTie, StaveConnector, Barline } = VF;
+const { Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveTie, StaveConnector, Barline, Tuplet, Articulation, Curve, Glyph, Modifier } = VF;
 
 const ACC = { '-2': 'bb', '-1': 'b', 0: 'n', 1: '#', 2: '##' };
 const REST_KEY = { treble: 'b/4', bass: 'd/3', alto: 'c/4' };
 const WHOLE_REST_KEY = { treble: 'd/5', bass: 'f/3', alto: 'e/4' };
 const SEL = '#1f6feb';
 
-const STAFF_GAP = 96;
+const STAFF_GAP = 104;
 const SYSTEM_GAP = 36;
 const TITLE_H = 110;
 const RIGHT = 24;
@@ -18,12 +18,45 @@ function vfKey(p) {
   return `${p.step.toLowerCase()}/${p.octave}`;
 }
 
+const DYN_GLYPH = { f: ['dynamicForte', 12], p: ['dynamicPiano', 14], m: ['dynamicMezzo', 17], s: ['dynamicSforzando', 10], z: ['dynamicZ', 12], r: ['dynamicRinforzando', 12] };
+
+function dynWidth(text) {
+  return [...text].reduce((w, c) => w + (DYN_GLYPH[c] ? DYN_GLYPH[c][1] : 0), 0);
+}
+
+function drawDynamic(ctx, text, x, y) {
+  for (const c of text) {
+    const g = DYN_GLYPH[c];
+    if (!g) continue;
+    Glyph.renderGlyph(ctx, x, y, 39, g[0], { category: 'textNote' });
+    x += g[1];
+  }
+}
+
+function drawHairpin(ctx, type, x1, x2, y) {
+  if (x2 - x1 < 8) return;
+  const h = 5;
+  ctx.beginPath();
+  if (type === 'cresc') {
+    ctx.moveTo(x2, y - h);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(x2, y + h);
+  } else {
+    ctx.moveTo(x1, y - h);
+    ctx.lineTo(x2, y);
+    ctx.lineTo(x1, y + h);
+  }
+  ctx.setLineWidth(1.1);
+  ctx.stroke();
+}
+
 function itemWidth(it) {
   if (it.full) return 60;
   let w = 30;
   if (it.dots) w += 8;
   if (it.acc) w += 11 * it.acc.filter((a) => a !== null).length;
   if (it.code === '16' || it.code === '32') w -= 4;
+  if (it.first && it.ev && it.ev.dyn) w = Math.max(w, dynWidth(it.ev.dyn) + 8);
   return w;
 }
 
@@ -32,13 +65,17 @@ export function render(score, host, opts = {}) {
   const staves = allStaves(score);
   const n = measureCount(score);
   const M = measureTicks(score);
-  const layouts = staves.map(({ staff }) => layoutStaff(score, staff, n));
-  const key = KEYS.find((k) => k.fifths === score.fifths).vf;
+  const trs = staves.map(({ inst }) => writtenTr(score, inst));
+  const layouts = staves.map(({ staff }, s) => layoutStaff(score, staff, n, trs[s]));
+  const staffFifths = trs.map((tr) => writtenFifths(score.fifths, tr));
+  const keyOf = (s) => KEYS.find((k) => k.fifths === staffFifths[s]).vf;
+  const maxFifths = Math.max(...staffFifths.map(Math.abs));
+  const range = cur ? (cur.range || [cur.pos - 1, cur.pos - 1]) : null;
   const timeStr = `${score.time.num}/${score.time.den}`;
 
   const pageW = Math.max(640, Math.min(host.clientWidth - 48, 1240));
   const nameW = Math.min(130, 18 + 7.5 * Math.max(...score.instruments.map((i) => i.name.length)));
-  const headerW = (first) => 44 + Math.abs(score.fifths) * 11 + (first ? 34 : 0);
+  const headerW = (first) => 44 + maxFifths * 11 + (first ? 34 : 0);
 
   // measure natural widths
   const natural = [];
@@ -107,7 +144,7 @@ export function render(score, host, opts = {}) {
       const column = staves.map(({ staff }, s) => {
         const st = new Stave(x, top + s * STAFF_GAP, w);
         if (firstInSys) {
-          st.addClef(staff.clef).addKeySignature(key);
+          st.addClef(staff.clef).addKeySignature(keyOf(s));
           if (sys.first) st.addTimeSignature(timeStr);
         }
         if (mi === n - 1) st.setEndBarType(Barline.type.END);
@@ -120,6 +157,7 @@ export function render(score, host, opts = {}) {
 
       const voices = [];
       const beams = [];
+      const allTuplets = [];
       staves.forEach(({ staff }, s) => {
         const items = layouts[s][mi].items;
         const notes = items.map((it) => {
@@ -134,11 +172,22 @@ export function render(score, host, opts = {}) {
             });
           }
           if (it.dots) Dot.buildAndAttach([note], { all: true });
-          const selected = cur && cur.staff === s && it.evIdx >= 0 && it.evIdx === cur.pos - 1;
+          const selected = cur && cur.staff === s && it.evIdx >= 0 && it.evIdx >= range[0] && it.evIdx <= range[1];
           if (selected) note.setStyle({ fillStyle: SEL, strokeStyle: SEL });
           pieces[s].push({ note, it, staffIdx: s, system: si, stave: column[s], measure: mi });
           return note;
         });
+        // tuplets (must exist before the notes join a voice)
+        const groups = [];
+        items.forEach((it, i) => {
+          if (!it.tuplet) return;
+          const g = groups[groups.length - 1];
+          if (g && g.id === it.tuplet.g && g.end === i - 1) {
+            g.notes.push(notes[i]);
+            g.end = i;
+          } else groups.push({ id: it.tuplet.g, t: it.tuplet, notes: [notes[i]], end: i });
+        });
+        const tuplets = groups.map((g) => new Tuplet(g.notes, { num_notes: g.t.n, notes_occupied: g.t.of, ratioed: false }));
         const voice = new Voice({ num_beats: score.time.num, beat_value: score.time.den }).setMode(Voice.Mode.SOFT);
         voice.addTickables(notes);
         voices.push(voice);
@@ -150,6 +199,21 @@ export function render(score, host, opts = {}) {
             /* beaming is cosmetic */
           }
         }
+        tuplets.forEach((t, k) => {
+          t.setBracketed(groups[k].notes.some((nt) => !nt.hasBeam()));
+          allTuplets.push(t);
+        });
+        // articulations go on the first piece of each event, away from the stem
+        items.forEach((it, i) => {
+          if (!it.first || !it.ev || !it.ev.artic) return;
+          for (const a of it.ev.artic) {
+            if (!ARTICS[a] || (it.rest && a !== 'fermata')) continue;
+            const art = new Articulation(ARTICS[a].vf);
+            const up = it.rest || notes[i].getStemDirection() === 1;
+            art.setPosition(a === 'fermata' ? Modifier.Position.ABOVE : up ? Modifier.Position.BELOW : Modifier.Position.ABOVE);
+            notes[i].addModifier(art, 0);
+          }
+        });
       });
 
       const width = column[0].getNoteEndX() - startX - 12;
@@ -159,6 +223,8 @@ export function render(score, host, opts = {}) {
       column.forEach((st) => st.draw());
       voices.forEach((v, s) => v.draw(ctx, column[s]));
       beams.forEach((b) => b.setContext(ctx).draw());
+      allTuplets.forEach((t) => t.setContext(ctx).draw());
+      allTuplets.length = 0;
 
       if (staves.length > 1) {
         if (firstInSys) new StaveConnector(column[0], column[column.length - 1]).setType('singleLeft').setContext(ctx).draw();
@@ -227,6 +293,7 @@ export function render(score, host, opts = {}) {
       /* ignore odd tie geometry */
     }
   });
+  drawMarkings(ctx, staves, pieces, geo);
   geo.systems.forEach((s) => {
     s.anchors.sort((a, b) => a.tick - b.tick || a.x - b.x);
     s.anchors = s.anchors.filter((a, i, arr) => i === 0 || a.tick !== arr[i - 1].tick);
@@ -286,4 +353,75 @@ export function hitTest(geo, x, y) {
     }
   });
   return best;
+}
+
+// Dynamics, hairpins and slurs, drawn once every note has a position.
+function drawMarkings(ctx, staves, pieces, geo) {
+  pieces.forEach((list, s) => {
+    const staff = staves[s].staff;
+    const byEv = new Map();
+    for (const pc of list) {
+      if (pc.it.evIdx < 0) continue;
+      if (!byEv.has(pc.it.evIdx)) byEv.set(pc.it.evIdx, []);
+      byEv.get(pc.it.evIdx).push(pc);
+    }
+    const dynY = (pc) => {
+      const bb = pc.note.getBoundingBox();
+      return Math.max(pc.stave.getYForLine(4) + 34, bb ? bb.getY() + bb.getH() + 18 : 0);
+    };
+    // dynamics
+    const dynAt = new Map();
+    for (const [evIdx, pcs] of byEv) {
+      const ev = staff.events[evIdx];
+      if (!ev || !ev.dyn) continue;
+      const pc = pcs[0];
+      const y = dynY(pc);
+      ctx.save();
+      drawDynamic(ctx, ev.dyn, pc.x - 4, y);
+      ctx.restore();
+      dynAt.set(evIdx, { x2: pc.x - 4 + dynWidth(ev.dyn), y });
+    }
+    const index = new Map(staff.events.map((e, i) => [e.id, i]));
+    for (const sp of staff.spans || []) {
+      const i0 = index.get(sp.from);
+      const i1 = index.get(sp.to);
+      if (i0 === undefined || i1 === undefined || !byEv.has(i0) || !byEv.has(i1)) continue;
+      const a = byEv.get(i0)[0];
+      const bList = byEv.get(i1);
+      const b = bList[bList.length - 1];
+      if (sp.type === 'slur') {
+        const len = Math.abs(b.x - a.x);
+        const opts = { cps: [{ x: 0, y: Math.min(28, 10 + len / 30) }, { x: 0, y: Math.min(28, 10 + len / 30) }] };
+        try {
+          if (a.system === b.system) new Curve(a.note, b.note, opts).setContext(ctx).draw();
+          else {
+            new Curve(a.note, null, opts).setContext(ctx).draw();
+            new Curve(null, b.note, opts).setContext(ctx).draw();
+          }
+        } catch (e) {
+          /* skip odd slur */
+        }
+        continue;
+      }
+      // hairpin
+      const nextDyn = dynAt.get(i1 + 1);
+      const startDyn = dynAt.get(i0);
+      const y = Math.max(dynY(a), dynY(b)) - 5;
+      const x1 = startDyn ? startDyn.x2 + 4 : a.x;
+      const endX = (pc) => pc.x + (pc.note.getBoundingBox() ? pc.note.getBoundingBox().getW() : 12) + 6;
+      if (a.system === b.system) {
+        const x2 = nextDyn && b.system === a.system ? Math.min(endX(b) + 10, byEv.get(i1 + 1)[0].x - 8) : endX(b);
+        ctx.save();
+        drawHairpin(ctx, sp.type, x1, x2, y);
+        ctx.restore();
+      } else {
+        const sysEnd = (si) => geo.systems[si].anchors.reduce((m, p) => Math.max(m, p.x), 0);
+        const sysStart = (si) => geo.systems[si].anchors.reduce((m, p) => Math.min(m, p.x), Infinity);
+        ctx.save();
+        drawHairpin(ctx, sp.type, x1, sysEnd(a.system), y);
+        drawHairpin(ctx, sp.type, sysStart(b.system) - 10, endX(b), dynY(b) - 5);
+        ctx.restore();
+      }
+    }
+  });
 }

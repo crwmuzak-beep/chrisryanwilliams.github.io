@@ -34,6 +34,15 @@ input[type=checkbox] { height: auto; accent-color: var(--accent); }
   background: var(--chrome); border-bottom: 1px solid #15171a; flex-wrap: wrap;
 }
 .palette { background: var(--chrome-2); padding: 6px 12px; }
+.palette.row2 { padding-top: 0; }
+.palette .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-right: 4px; }
+.palette .hint-inline { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.palette .g { font-family: Georgia, "Times New Roman", serif; font-size: 18px; }
+#devStatus.ok { color: #4ade80; }
+.side a { color: #8ab4ff; }
+.inst-box { margin: 8px 0 10px; }
+.inst-box .tr { width: 100%; margin-top: 3px; height: 26px; font-size: 12px; color: var(--muted); }
+.side .row input[type=number] { width: 70px; }
 .brand { font: 600 15px Georgia, serif; letter-spacing: .02em; margin-right: 4px; }
 .group { display: flex; align-items: center; gap: 4px; }
 .spacer { flex: 1; }
@@ -85,7 +94,7 @@ main { display: grid; grid-template-columns: 1fr 290px; min-height: 0; }
 .side section { border-bottom: 1px solid var(--line); padding: 10px 0 14px; }
 .side section:last-child { border-bottom: 0; }
 .side h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 6px 0 10px; }
-.side .row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin: 6px 0; color: var(--muted); }
+.side .row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; margin: 6px 0; color: var(--muted); }
 .side .row input, .side .row select { width: 100%; min-width: 0; }
 .side .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; line-height: 1.35; }
 .side .check input { margin-top: 2px; }
@@ -117,7 +126,7 @@ dialog {
   border: 0; border-radius: 10px; padding: 22px 26px; max-width: 520px; background: #fff; color: #1d1f23;
   box-shadow: 0 20px 60px rgba(0,0,0,.35); line-height: 1.5;
 }
-dialog.wide { max-width: 760px; }
+dialog.wide { max-width: 920px; }
 dialog::backdrop { background: rgba(20,22,26,.5); }
 dialog h2 { margin: 0 0 8px; font: 600 19px Georgia, serif; }
 dialog h3 { font-size: 14px; margin: 18px 0 6px; }
@@ -129,7 +138,7 @@ dialog .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1
 dialog ol, dialog ul { padding-left: 20px; }
 dialog li { margin: 7px 0; }
 dialog .hint { color: #5b616b; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
 .cols table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .cols th { text-align: left; padding: 6px 0; border-bottom: 1px solid #e3e5e8; }
 .cols td { padding: 4px 6px 4px 0; vertical-align: top; }

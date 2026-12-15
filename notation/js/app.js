@@ -1,14 +1,15 @@
 import {
-  TPQ, STEPS, CLEF_HOME, INSTRUMENTS, KEYS,
+  TPQ, STEPS, CLEF_HOME, INSTRUMENTS, KEYS, TRANSPOSITIONS, TUPLETS, DYNAMICS, ARTICS,
   newScore, makeInstrument, allStaves, nextFreeChannel, keyAlter, diatonic, fromDiatonic,
   midiToPitch, pitchToMidi, sortPitches, eventStart, writeAt, replaceRegion, notesToItems,
-  measureTicks, playbackNotes, uid,
+  measureTicks, playbackNotes, uid, normalize, writtenTr, writtenFifths, toWritten, toConcert,
 } from './model.js';
 import { render, locateTick, hitTest } from './render.js';
 import { audioContext, synthNote, click } from './audio.js';
 import { writeMidi, readMidi } from './midifile.js';
 import { writeMusicXml } from './musicxml.js';
 import { LiveLink } from './live.js';
+import { DeviceLink } from './device.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -16,19 +17,22 @@ const STORE = 'staffline.score';
 const SETTINGS = 'staffline.settings';
 
 // ---------------- state ----------------
-let score = loadScore() || newScore();
+let score = normalize(loadScore() || newScore());
 let cur = { staff: 0, pos: 0 };
+let anchor = null; // start of a range selection (event index), or null
 let explicit = false; // selection made by clicking/navigating (vs. just entered)
 let insertMode = false;
 let inputDur = 480;
 let inputDot = false;
-let lastPitch = null;
+let tupletMode = null; // {n, of} while entering tuplets
+let tupGroup = null;
+let lastPitch = null; // written pitch of the last note entered or selected
 let selPitch = -1;
 let geo = null;
 const undoStack = [];
 const redoStack = [];
 const settings = Object.assign(
-  { follow: true, sendOnFollow: true, stepInput: true, grid: 120, split: true, playVia: 'synth', metronome: false },
+  { follow: true, sendOnFollow: true, stepInput: true, grid: 120, split: true, playVia: 'synth', metronome: false, startBar: 1, tuplet: 0, useDevice: false },
   JSON.parse(localStorage.getItem(SETTINGS) || '{}'),
 );
 
@@ -44,6 +48,7 @@ function loadScore() {
 function persist() {
   localStorage.setItem(STORE, JSON.stringify(score));
   notesCache = null;
+  scheduleDeviceSync();
 }
 
 function saveSettings() {
@@ -52,12 +57,16 @@ function saveSettings() {
 
 const staves = () => allStaves(score);
 const curStaff = () => staves()[cur.staff];
+const curTr = () => writtenTr(score, curStaff().inst);
+const curFifths = () => writtenFifths(score.fifths, curTr());
 const effDur = () => (inputDot ? inputDur * 1.5 : inputDur);
+const offsetTicks = () => (Math.max(1, settings.startBar) - 1) * measureTicks(score);
 
 function clampCursor() {
   const n = staves().length;
   cur.staff = Math.max(0, Math.min(cur.staff, n - 1));
   cur.pos = Math.max(0, Math.min(cur.pos, curStaff().staff.events.length));
+  if (anchor !== null) anchor = Math.max(0, Math.min(anchor, curStaff().staff.events.length - 1));
 }
 
 function commit(fn) {
@@ -65,29 +74,50 @@ function commit(fn) {
   if (undoStack.length > 300) undoStack.shift();
   redoStack.length = 0;
   fn();
+  normalize(score);
   clampCursor();
   persist();
+  draw(true);
+}
+
+function restore(snapshot) {
+  ({ score, cur } = JSON.parse(snapshot));
+  anchor = null;
+  normalize(score);
+  clampCursor();
+  persist();
+  syncScoreInputs();
   draw(true);
 }
 
 function undo() {
   if (!undoStack.length) return;
   redoStack.push(JSON.stringify({ score, cur }));
-  ({ score, cur } = JSON.parse(undoStack.pop()));
-  clampCursor();
-  persist();
-  syncScoreInputs();
-  draw(true);
+  restore(undoStack.pop());
 }
 
 function redo() {
   if (!redoStack.length) return;
   undoStack.push(JSON.stringify({ score, cur }));
-  ({ score, cur } = JSON.parse(redoStack.pop()));
-  clampCursor();
-  persist();
-  syncScoreInputs();
-  draw(true);
+  restore(redoStack.pop());
+}
+
+// ---------------- selection ----------------
+function selRange() {
+  if (anchor === null) return cur.pos > 0 ? [cur.pos - 1, cur.pos - 1] : null;
+  return [Math.min(anchor, cur.pos - 1), Math.max(anchor, cur.pos - 1)];
+}
+
+function selIndices() {
+  const r = selRange();
+  if (!r || r[0] < 0) return [];
+  const out = [];
+  for (let i = r[0]; i <= r[1]; i++) out.push(i);
+  return out;
+}
+
+function clearRange() {
+  anchor = null;
 }
 
 // ---------------- drawing ----------------
@@ -95,7 +125,8 @@ function draw(scrollToCaret = false) {
   const host = $('#score');
   const scrollTop = host.scrollTop;
   try {
-    geo = render(score, host, { cur, insertMode });
+    const r = selRange();
+    geo = render(score, host, { cur: { ...cur, range: r || [-1, -1] }, insertMode });
   } catch (e) {
     console.error(e);
     toast('Drawing error: ' + e.message);
@@ -115,13 +146,17 @@ function updateStatus() {
   const M = measureTicks(score);
   const t = eventStart(s.staff.events, cur.pos);
   const beatT = (4 * TPQ) / score.time.den;
-  $('#stPos').textContent = `Bar ${Math.floor(t / M) + 1}, beat ${(Math.floor((t % M) / beatT) + 1)}`;
-  $('#stStaff').textContent = `${s.inst.name}${s.inst.staves.length > 1 ? ` (${s.staff.clef})` : ''} · Ch ${s.inst.channel}`;
-  $('#stDur').textContent = `Input: ${inputDot ? 'dotted ' : ''}${DUR_NAMES[inputDur]}`;
+  const tr = curTr();
+  $('#stPos').textContent = `Bar ${Math.floor(t / M) + 1}, beat ${Math.floor((t % M) / beatT) + 1}`;
+  $('#stStaff').textContent = `${s.inst.name}${s.inst.staves.length > 1 ? ` (${s.staff.clef})` : ''} · Ch ${s.inst.channel}${tr ? ' · written pitch' : ''}`;
+  $('#stDur').textContent = `Input: ${inputDot ? 'dotted ' : ''}${DUR_NAMES[inputDur]}${tupletMode ? ` · ${tupletMode.n}:${tupletMode.of} tuplet` : ''}`;
   $('#stMode').textContent = insertMode ? 'Insert' : 'Overwrite';
+  const n = selIndices().length;
+  $('#stSel').textContent = n > 1 ? `${n} selected` : '';
   $$('.palette [data-dur]').forEach((b) => b.classList.toggle('on', +b.dataset.dur === inputDur));
   $('#pDot').classList.toggle('on', inputDot);
   $('#pInsert').classList.toggle('on', insertMode);
+  $('#pTuplet').classList.toggle('on', !!tupletMode);
   $('#bUndo').disabled = !undoStack.length;
   $('#bRedo').disabled = !redoStack.length;
 }
@@ -152,7 +187,7 @@ function audition(pitches) {
   }
 }
 
-// ---------------- editing ----------------
+// ---------------- note entry ----------------
 function selected() {
   return curStaff().staff.events[cur.pos - 1] || null;
 }
@@ -160,11 +195,33 @@ function selected() {
 function refPitch() {
   if (lastPitch) return lastPitch;
   const evs = curStaff().staff.events;
-  for (let i = cur.pos - 1; i >= 0; i--) if (!evs[i].rest) return evs[i].pitches[evs[i].pitches.length - 1];
+  for (let i = cur.pos - 1; i >= 0; i--) if (!evs[i].rest) return toWritten(evs[i].pitches[evs[i].pitches.length - 1], curTr());
   return CLEF_HOME[curStaff().staff.clef];
 }
 
+// Duration (and tuplet membership) for the next entered note or rest.
+function nextDur() {
+  const d = effDur();
+  if (!tupletMode) return { dur: d };
+  const actual = (d * tupletMode.of) / tupletMode.n;
+  if (!Number.isInteger(actual)) {
+    toast('That note value is too short for this tuplet.');
+    return null;
+  }
+  if (!tupGroup || tupGroup.left <= 0 || tupGroup.n !== tupletMode.n || tupGroup.of !== tupletMode.of) {
+    tupGroup = { g: uid(), left: d * tupletMode.of, n: tupletMode.n, of: tupletMode.of };
+  }
+  tupGroup.left -= actual;
+  return { dur: actual, tuplet: { n: tupletMode.n, of: tupletMode.of, g: tupGroup.g } };
+}
+
 function placeEvent(ev) {
+  const d = nextDur();
+  if (!d) return false;
+  ev.id = uid();
+  ev.dur = d.dur;
+  if (d.tuplet) ev.tuplet = d.tuplet;
+  clearRange();
   commit(() => {
     const st = curStaff().staff;
     if (insertMode || cur.pos >= st.events.length) {
@@ -177,21 +234,25 @@ function placeEvent(ev) {
     }
     explicit = false;
   });
+  return true;
 }
 
 function enterNote(step, chord) {
+  const tr = curTr();
+  const fifths = curFifths();
   const sel = selected();
   if (chord && sel && !sel.rest) {
     let p;
     commit(() => {
-      const top = sel.pitches[sel.pitches.length - 1];
+      const top = toWritten(sel.pitches[sel.pitches.length - 1], tr);
       let di = diatonic(top) + 1;
       while (STEPS[((di % 7) + 7) % 7] !== step) di++;
-      p = fromDiatonic(di, keyAlter(score.fifths, step));
+      const w = fromDiatonic(di, keyAlter(fifths, step));
+      p = toConcert(w, tr);
       sel.pitches.push(p);
       sortPitches(sel.pitches);
       selPitch = sel.pitches.indexOf(p);
-      lastPitch = p;
+      lastPitch = w;
     });
     audition([p]);
     return;
@@ -201,13 +262,15 @@ function enterNote(step, chord) {
   let best = null;
   for (let oct = ref.octave - 1; oct <= ref.octave + 1; oct++) {
     const di = oct * 7 + STEPS.indexOf(step);
-    if (!best || Math.abs(di - refDi) < Math.abs(best - refDi)) best = di;
+    if (best === null || Math.abs(di - refDi) < Math.abs(best - refDi)) best = di;
   }
-  const p = fromDiatonic(best, keyAlter(score.fifths, step));
-  placeEvent({ dur: effDur(), rest: false, pitches: [p], tie: false });
-  selPitch = 0;
-  lastPitch = p;
-  audition([p]);
+  const w = fromDiatonic(best, keyAlter(fifths, step));
+  const p = toConcert(w, tr);
+  if (placeEvent({ rest: false, pitches: [p], tie: false })) {
+    selPitch = 0;
+    lastPitch = w;
+    audition([p]);
+  }
 }
 
 function enterMidi(midis, addToChord) {
@@ -219,14 +282,14 @@ function enterMidi(midis, addToChord) {
       sortPitches(sel.pitches);
     });
   } else {
-    placeEvent({ dur: effDur(), rest: false, pitches: sortPitches(pitches), tie: false });
+    placeEvent({ rest: false, pitches: sortPitches(pitches), tie: false });
   }
-  lastPitch = pitches[pitches.length - 1];
+  lastPitch = toWritten(pitches[pitches.length - 1], curTr());
   selPitch = -1;
 }
 
 function enterRest() {
-  placeEvent({ dur: effDur(), rest: true, pitches: [], tie: false });
+  placeEvent({ rest: true, pitches: [], tie: false });
 }
 
 function changeDuration(i, dur) {
@@ -246,61 +309,94 @@ function changeDuration(i, dur) {
   });
 }
 
+const written = (ev) => (ev.tuplet ? (ev.dur * ev.tuplet.n) / ev.tuplet.of : ev.dur);
+const actual = (ev, w) => (ev.tuplet ? (w * ev.tuplet.of) / ev.tuplet.n : w);
+
 function setInputDuration(d) {
   inputDur = d;
   const sel = selected();
-  if (explicit && sel) changeDuration(cur.pos - 1, effDur());
-  else updateStatus();
+  if (explicit && sel && anchor === null) {
+    const a = actual(sel, effDur());
+    if (Number.isInteger(a)) changeDuration(cur.pos - 1, a);
+  } else updateStatus();
 }
 
 function toggleDot() {
   inputDot = !inputDot;
   const sel = selected();
-  if (explicit && sel) {
-    const isDotted = !Number.isInteger(Math.log2(sel.dur / 60));
-    const d = isDotted ? sel.dur / 1.5 : sel.dur * 1.5;
-    if (Number.isInteger(d)) changeDuration(cur.pos - 1, d);
+  if (explicit && sel && anchor === null) {
+    const w = written(sel);
+    const isDotted = !Number.isInteger(Math.log2(w / 60));
+    const nw = isDotted ? w / 1.5 : w * 1.5;
+    const a = actual(sel, nw);
+    if (Number.isInteger(a)) changeDuration(cur.pos - 1, a);
   } else updateStatus();
 }
 
-function targetPitchIdx(sel) {
-  if (explicit || selPitch < 0 || selPitch >= sel.pitches.length) return sel.pitches.map((_, i) => i);
+function toggleTupletMode() {
+  tupletMode = tupletMode ? null : TUPLETS[settings.tuplet];
+  tupGroup = null;
+  updateStatus();
+  if (tupletMode) toast(`${TUPLETS[settings.tuplet].label}: notes you enter now go in tuplets. Press ; to stop.`);
+}
+
+// ---------------- editing selected notes ----------------
+function targetPitchIdx(ev) {
+  if (anchor !== null || explicit || selPitch < 0 || selPitch >= ev.pitches.length) return ev.pitches.map((_, i) => i);
   return [selPitch];
 }
 
+function selectedNotes() {
+  const evs = curStaff().staff.events;
+  return selIndices().map((i) => evs[i]).filter((e) => e && !e.rest);
+}
+
 function setAccidental(alter) {
-  const sel = selected();
-  if (!sel || sel.rest) return;
+  const notes = selectedNotes();
+  if (!notes.length) return;
+  const tr = curTr();
+  const fifths = curFifths();
   commit(() => {
-    for (const i of targetPitchIdx(sel)) sel.pitches[i].alter = sel.pitches[i].alter === alter && alter !== 0 ? keyAlter(score.fifths, sel.pitches[i].step) : alter;
+    for (const ev of notes) {
+      for (const i of targetPitchIdx(ev)) {
+        const w = toWritten(ev.pitches[i], tr);
+        w.alter = w.alter === alter && alter !== 0 ? keyAlter(fifths, w.step) : alter;
+        ev.pitches[i] = toConcert(w, tr);
+      }
+      sortPitches(ev.pitches);
+    }
   });
-  audition(sel.pitches);
+  if (notes.length === 1) audition(notes[0].pitches);
 }
 
 function movePitch(dir, mode) {
-  const sel = selected();
-  if (!sel || sel.rest) return;
+  const notes = selectedNotes();
+  if (!notes.length) return;
+  const tr = curTr();
+  const fifths = curFifths();
   commit(() => {
-    const idx = targetPitchIdx(sel);
-    const moved = idx.map((i) => {
-      const p = sel.pitches[i];
-      let np;
-      if (mode === 'octave') np = { ...p, octave: p.octave + dir };
-      else if (mode === 'semi') np = midiToPitch(pitchToMidi(p) + dir, score.fifths + (dir > 0 ? 1 : -1));
-      else {
-        const d = diatonic(p) + dir;
-        np = fromDiatonic(d, keyAlter(score.fifths, STEPS[((d % 7) + 7) % 7]));
-      }
-      sel.pitches[i] = np;
-      return np;
-    });
-    sortPitches(sel.pitches);
-    if (moved.length === 1) {
-      selPitch = sel.pitches.indexOf(moved[0]);
-      lastPitch = moved[0];
-    } else lastPitch = sel.pitches[sel.pitches.length - 1];
+    for (const ev of notes) {
+      const moved = targetPitchIdx(ev).map((i) => {
+        const p = toWritten(ev.pitches[i], tr);
+        let np;
+        if (mode === 'octave') np = { ...p, octave: p.octave + dir };
+        else if (mode === 'semi') np = midiToPitch(pitchToMidi(p) + dir, fifths + (dir > 0 ? 1 : -1));
+        else {
+          const d = diatonic(p) + dir;
+          np = fromDiatonic(d, keyAlter(fifths, STEPS[((d % 7) + 7) % 7]));
+        }
+        const c = toConcert(np, tr);
+        ev.pitches[i] = c;
+        return { c, np };
+      });
+      sortPitches(ev.pitches);
+      if (notes.length === 1 && moved.length === 1) {
+        selPitch = ev.pitches.indexOf(moved[0].c);
+        lastPitch = moved[0].np;
+      } else lastPitch = toWritten(ev.pitches[ev.pitches.length - 1], tr);
+    }
   });
-  audition(sel.pitches);
+  if (notes.length === 1) audition(notes[0].pitches);
 }
 
 function toggleTie() {
@@ -310,29 +406,107 @@ function toggleTie() {
 }
 
 function deleteSelected(toRest) {
-  const sel = selected();
-  if (!sel) return;
+  const idx = selIndices();
+  if (!idx.length) return;
   commit(() => {
     const st = curStaff().staff;
     if (toRest) {
-      sel.rest = true;
-      sel.pitches = [];
-      sel.tie = false;
+      for (const i of idx) {
+        const ev = st.events[i];
+        ev.rest = true;
+        ev.pitches = [];
+        ev.tie = false;
+        delete ev.artic;
+      }
     } else {
-      st.events.splice(cur.pos - 1, 1);
-      cur.pos--;
+      st.events.splice(idx[0], idx.length);
+      cur.pos = idx[0];
+      anchor = null;
     }
   });
 }
 
-function moveCaret(delta) {
-  cur.pos += delta;
-  clampCursor();
+function toggleArtic(name) {
+  const evs = curStaff().staff.events;
+  const targets = selIndices().map((i) => evs[i]).filter((e) => e && (!e.rest || name === 'fermata'));
+  if (!targets.length) return toast('Select a note first.');
+  const all = targets.every((e) => e.artic && e.artic.includes(name));
+  commit(() => {
+    for (const e of targets) {
+      const a = new Set(e.artic || []);
+      if (all) a.delete(name);
+      else {
+        a.add(name);
+        if (name === 'staccato') a.delete('staccatissimo');
+        if (name === 'staccatissimo') a.delete('staccato');
+        if (name === 'accent') a.delete('marcato');
+        if (name === 'marcato') a.delete('accent');
+      }
+      if (a.size) e.artic = [...a];
+      else delete e.artic;
+    }
+  });
+}
+
+function setDynamic(d) {
+  const idx = selIndices();
+  if (!idx.length) return toast('Select a note first.');
+  const ev = curStaff().staff.events[idx[0]];
+  commit(() => {
+    if (ev.dyn === d) delete ev.dyn;
+    else ev.dyn = d;
+  });
+}
+
+// Slur or hairpin over the selection (or from the selected note to the next one).
+function toggleSpan(type) {
+  const st = curStaff().staff;
+  const evs = st.events;
+  let idx = selIndices();
+  if (!idx.length) return toast('Select notes first.');
+  if (type === 'slur') idx = idx.filter((i) => !evs[i].rest);
+  if (!idx.length) return;
+  let i0 = idx[0];
+  let i1 = idx[idx.length - 1];
+  const existing = (st.spans || []).findIndex((sp) => sp.type === type && sp.from === evs[i0].id);
+  if (existing >= 0 && (i0 === i1 || st.spans[existing].to === evs[i1].id)) {
+    commit(() => st.spans.splice(existing, 1));
+    return;
+  }
+  if (i0 === i1) {
+    let j = i0 + 1;
+    while (j < evs.length && type === 'slur' && evs[j].rest) j++;
+    if (j >= evs.length) return toast('Select at least two notes, or a note with one after it.');
+    i1 = j;
+  }
+  commit(() => {
+    st.spans = st.spans.filter((sp) => !(sp.type === type && sp.from === evs[i0].id));
+    st.spans.push({ type, from: evs[i0].id, to: evs[i1].id });
+  });
+}
+
+// ---------------- navigation ----------------
+function afterNavigate() {
   explicit = cur.pos > 0;
   selPitch = -1;
+  tupGroup = null;
   const sel = selected();
-  lastPitch = sel && !sel.rest ? sel.pitches[sel.pitches.length - 1] : null;
+  lastPitch = sel && !sel.rest ? toWritten(sel.pitches[sel.pitches.length - 1], curTr()) : null;
   draw(true);
+}
+
+function moveCaret(delta, extend = false) {
+  if (extend) {
+    if (anchor === null) anchor = Math.max(0, cur.pos - 1);
+  } else clearRange();
+  cur.pos += delta;
+  if (extend) cur.pos = Math.max(1, cur.pos);
+  clampCursor();
+  afterNavigate();
+  if (Math.abs(delta) > 1) {
+    explicit = false; // Home/End: ready to enter notes
+    updateStatus();
+  }
 }
 
 function changeStaff(delta) {
@@ -350,12 +524,16 @@ function changeStaff(delta) {
     acc += evs[i].dur;
   }
   cur.pos = pos;
+  clearRange();
   lastPitch = null;
   explicit = false;
+  tupGroup = null;
   draw(true);
 }
 
 // ---------------- keyboard ----------------
+const ARTIC_KEYS = { ']': 'staccato', '[': 'accent', "'": 'tenuto', '\\': 'marcato', u: 'fermata', U: 'fermata' };
+
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
   const mod = e.metaKey || e.ctrlKey;
@@ -366,20 +544,30 @@ document.addEventListener('keydown', (e) => {
   else if (mod && k.toLowerCase() === 's') saveFile();
   else if (mod && k.toLowerCase() === 'o') $('#fileOpen').click();
   else if (mod && k.toLowerCase() === 'e') exportMidi();
-  else if (mod && k !== 'ArrowUp' && k !== 'ArrowDown') handled = false;
+  else if (mod && k.toLowerCase() === 'a') {
+    anchor = 0;
+    cur.pos = curStaff().staff.events.length;
+    draw();
+  } else if (mod && k !== 'ArrowUp' && k !== 'ArrowDown') handled = false;
+  else if (e.altKey && /^Digit[1-8]$/.test(e.code)) setDynamic(DYNAMICS[+e.code.slice(5) - 1]);
   else if (/^[a-g]$/i.test(k) && !e.altKey) enterNote(k.toUpperCase(), e.shiftKey);
   else if (k === 'r' || k === 'R') enterRest();
-  else if (/^[3-8]$/.test(k)) setInputDuration({ 3: 60, 4: 120, 5: 240, 6: 480, 7: 960, 8: 1920 }[k]);
+  else if (/^[3-8]$/.test(k) && !e.altKey) setInputDuration({ 3: 60, 4: 120, 5: 240, 6: 480, 7: 960, 8: 1920 }[k]);
   else if (k === '.') toggleDot();
   else if (k === '=' || k === '+') setAccidental(1);
   else if (k === '-' || k === '_') setAccidental(-1);
   else if (k === '0') setAccidental(0);
+  else if (k === ';' || k === ':') toggleTupletMode();
+  else if (ARTIC_KEYS[k]) toggleArtic(ARTIC_KEYS[k]);
+  else if (k === 's' || k === 'S') toggleSpan('slur');
+  else if (k === '<') toggleSpan('cresc');
+  else if (k === '>') toggleSpan('dim');
   else if (k === 'ArrowUp' || k === 'ArrowDown') {
     const dir = k === 'ArrowUp' ? 1 : -1;
     if (e.altKey) changeStaff(-dir);
     else movePitch(dir, mod ? 'octave' : e.shiftKey ? 'semi' : 'step');
-  } else if (k === 'ArrowLeft') moveCaret(-1);
-  else if (k === 'ArrowRight') moveCaret(1);
+  } else if (k === 'ArrowLeft') moveCaret(-1, e.shiftKey);
+  else if (k === 'ArrowRight') moveCaret(1, e.shiftKey);
   else if (k === 'Home') moveCaret(-1e9);
   else if (k === 'End') moveCaret(1e9);
   else if (k === 'Tab') changeStaff(e.shiftKey ? -1 : 1);
@@ -393,6 +581,8 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'Escape') {
     if (playing()) stopPlayback();
     explicit = false;
+    clearRange();
+    if (tupletMode) toggleTupletMode();
     draw();
   } else handled = false;
   if (handled) e.preventDefault();
@@ -403,8 +593,17 @@ $('#score').addEventListener('mousedown', (e) => {
   const r = geo.pageEl.getBoundingClientRect();
   const pc = hitTest(geo, e.clientX - r.left, e.clientY - r.top);
   if (!pc) return;
+  const sameStaff = pc.staffIdx === cur.staff;
+  if (e.shiftKey && sameStaff && !pc.it.pad) {
+    if (anchor === null) anchor = Math.max(0, cur.pos - 1);
+    cur.pos = pc.it.evIdx + 1;
+    afterNavigate();
+    return;
+  }
+  clearRange();
   cur.staff = pc.staffIdx;
   const evs = curStaff().staff.events;
+  tupGroup = null;
   if (pc.it.pad) {
     cur.pos = evs.length;
     explicit = false;
@@ -414,7 +613,7 @@ $('#score').addEventListener('mousedown', (e) => {
     explicit = true;
     selPitch = -1;
     const ev = evs[pc.it.evIdx];
-    lastPitch = ev.rest ? null : ev.pitches[ev.pitches.length - 1];
+    lastPitch = ev.rest ? null : toWritten(ev.pitches[ev.pitches.length - 1], curTr());
     if (!ev.rest) audition(ev.pitches);
   }
   draw();
@@ -422,15 +621,36 @@ $('#score').addEventListener('mousedown', (e) => {
 
 // ---------------- palette & score settings ----------------
 $$('.palette [data-dur]').forEach((b) => b.addEventListener('click', () => setInputDuration(+b.dataset.dur)));
+$$('.palette [data-artic]').forEach((b) => b.addEventListener('click', () => toggleArtic(b.dataset.artic)));
+$$('.palette [data-span]').forEach((b) => b.addEventListener('click', () => toggleSpan(b.dataset.span)));
 $('#pDot').onclick = toggleDot;
 $('#pRest').onclick = enterRest;
 $('#pTie').onclick = toggleTie;
 $('#pFlat').onclick = () => setAccidental(-1);
 $('#pNat').onclick = () => setAccidental(0);
 $('#pSharp').onclick = () => setAccidental(1);
+$('#pTuplet').onclick = toggleTupletMode;
 $('#pInsert').onclick = () => {
   insertMode = !insertMode;
   draw();
+};
+const tupSel = $('#selTuplet');
+TUPLETS.forEach((t, i) => tupSel.add(new Option(t.label, i)));
+tupSel.value = settings.tuplet;
+tupSel.onchange = () => {
+  settings.tuplet = +tupSel.value;
+  saveSettings();
+  if (tupletMode) {
+    tupletMode = TUPLETS[settings.tuplet];
+    tupGroup = null;
+    updateStatus();
+  }
+};
+const dynSel = $('#selDyn');
+DYNAMICS.forEach((d, i) => dynSel.add(new Option(`${d}   (Alt ${i + 1})`, d)));
+dynSel.onchange = () => {
+  if (dynSel.value) setDynamic(dynSel.value);
+  dynSel.value = '';
 };
 
 const keySel = $('#selKey');
@@ -443,6 +663,10 @@ $('#selTime').onchange = (e) => {
 $('#inTempo').onchange = (e) => commit(() => (score.tempo = Math.max(20, Math.min(300, +e.target.value || 120))));
 $('#inTitle').onchange = (e) => commit(() => (score.title = e.target.value));
 $('#inComposer').onchange = (e) => commit(() => (score.composer = e.target.value));
+$('#chkTransposed').onchange = (e) => {
+  commit(() => (score.transposed = e.target.checked));
+  lastPitch = null;
+};
 
 function syncScoreInputs() {
   keySel.value = score.fifths;
@@ -452,6 +676,7 @@ function syncScoreInputs() {
   $('#inTempo').value = score.tempo;
   $('#inTitle').value = score.title;
   $('#inComposer').value = score.composer;
+  $('#chkTransposed').checked = score.transposed !== false;
 }
 
 // ---------------- instruments ----------------
@@ -462,10 +687,18 @@ $('#bAddInst').onclick = () =>
     score.instruments.push(makeInstrument(INSTRUMENTS[+addSel.value], nextFreeChannel(score)));
   });
 
+function trIndex(t) {
+  if (!t) return 0;
+  const i = TRANSPOSITIONS.findIndex((x) => x.dia === t.dia && x.chr === t.chr);
+  return i < 0 ? 0 : i;
+}
+
 function renderInstruments() {
   const list = $('#instList');
   list.innerHTML = '';
   score.instruments.forEach((inst, ii) => {
+    const box = document.createElement('div');
+    box.className = 'inst-box';
     const row = document.createElement('div');
     row.className = 'inst';
     const name = document.createElement('input');
@@ -473,7 +706,7 @@ function renderInstruments() {
     name.title = 'Instrument name';
     name.onchange = () => commit(() => (inst.name = name.value || 'Instrument'));
     const ch = document.createElement('select');
-    ch.title = 'MIDI channel (match it on the Live track)';
+    ch.title = 'MIDI channel (match it on the Live track or the Max for Live device)';
     for (let c = 1; c <= 16; c++) ch.add(new Option('Ch ' + c, c));
     ch.value = inst.channel;
     ch.onchange = () => commit(() => (inst.channel = +ch.value));
@@ -489,7 +722,19 @@ function renderInstruments() {
       });
     });
     row.append(name, ch, up, exp, del);
-    list.appendChild(row);
+    const trSel = document.createElement('select');
+    trSel.className = 'tr';
+    trSel.title = 'Transposition: how this part is written relative to concert pitch';
+    TRANSPOSITIONS.forEach((t, i) => trSel.add(new Option(t.label, i)));
+    trSel.value = trIndex(inst.transpose);
+    trSel.onchange = () =>
+      commit(() => {
+        const t = TRANSPOSITIONS[+trSel.value];
+        inst.transpose = t.dia || t.chr ? { dia: t.dia, chr: t.chr } : null;
+        lastPitch = null;
+      });
+    box.append(row, trSel);
+    list.appendChild(box);
   });
 }
 
@@ -525,7 +770,7 @@ function exportMidi() {
 }
 
 $('#bNew').onclick = () => {
-  if (!confirm('Start a new score? (The current one stays in your undo history until you reload.)')) return;
+  if (!confirm('Start a new score? (You can undo this until you reload the page.)')) return;
   commit(() => {
     score = newScore();
     cur = { staff: 0, pos: 0 };
@@ -604,7 +849,7 @@ async function importMidi(f) {
       if (hi >= 64 && lo <= 53 && hi - lo >= 19) clefs = ['treble', 'bass'];
       else clefs = [avg < 57 ? 'bass' : 'treble'];
       const name = tr.name || (data.tracks.length > 1 ? `Track ${ti + 1}` : score.title || 'Imported');
-      const inst = { id: uid(), name, channel: nextFreeChannel(score), staves: clefs.map((clef) => ({ id: uid(), clef, events: [] })) };
+      const inst = { id: uid(), name, channel: nextFreeChannel(score), transpose: null, staves: clefs.map((clef) => ({ id: uid(), clef, events: [], spans: [] })) };
       inst.staves.forEach((st, si) => {
         const notes = clefs.length === 1 ? tr.notes : tr.notes.filter((n) => (si === 0 ? n.midi >= 60 : n.midi < 60));
         st.events = replaceRegion([], 0, 0, notesToItems(notes, settings.grid, score.fifths));
@@ -674,7 +919,9 @@ function choose(title, msg, buttons) {
 let tp = null; // internal transport
 let notesCache = null;
 const notes = () => notesCache || (notesCache = playbackNotes(score));
-const playing = () => !!tp || (live.running && settings.follow);
+let dev = { playing: false, tick: 0, tempo: 120, at: 0 };
+const following = () => settings.follow && (live.running || dev.playing);
+const playing = () => !!tp || following();
 
 function caretTick() {
   return eventStart(curStaff().staff.events, cur.pos);
@@ -703,7 +950,7 @@ function startPlayback(fromTick, { record = false } = {}) {
     while (tp.idx < all.length && all[tp.idx].tick < hTick) {
       const n = all[tp.idx++];
       const w = when(n.tick);
-      const d = n.dur * spt * 0.98;
+      const d = n.dur * spt;
       if (useMidi) {
         const ts = performance.now() + (w - ac.currentTime) * 1000;
         live.send([0x90 | n.ch, n.midi, n.vel], ts);
@@ -735,16 +982,18 @@ function stopPlayback() {
   if (wasRec) finishRecording(endTick);
 }
 
+// Current position in score ticks, from whichever transport is running.
 function transportTick() {
   if (tp) return tp.tick0 + (audioContext().currentTime - tp.t0) / tp.spt;
-  if (live.running && settings.follow) return live.tickNow();
+  if (settings.follow && dev.playing) return dev.tick + ((performance.now() - dev.at) / 1000) * (dev.tempo / 60) * TPQ - offsetTicks();
+  if (settings.follow && live.running) return live.tickNow() - offsetTicks();
   return null;
 }
 
 $('#bPlay').onclick = togglePlay;
 $('#bStop').onclick = () => {
   stopPlayback();
-  if (rec) finishRecording(transportTick() ?? rec.start);
+  if (rec && !rec.armed) finishRecording(transportTick() ?? rec.start);
 };
 
 // ---------------- recording ----------------
@@ -756,33 +1005,57 @@ function beginRecording(fromTick) {
   toast('Recording… play your MIDI keyboard or a Live clip.');
 }
 
+function recNoteOn(key, midi, ch, tick) {
+  if (!rec || rec.armed || tick === null) return false;
+  rec.held.set(key, { start: tick, midi, ch });
+  return true;
+}
+
+function recNoteOff(key, tick) {
+  if (!rec || rec.armed || !rec.held.has(key)) return;
+  const h = rec.held.get(key);
+  rec.notes.push({ start: h.start, end: tick ?? h.start + settings.grid, midi: h.midi, ch: h.ch });
+  rec.held.delete(key);
+}
+
+// Notes recorded from the Max for Live device carry their track's channel and go to the
+// instrument on that channel. Everything else goes to the selected staff.
 function finishRecording(endTick) {
-  if (!rec) return;
+  if (!rec || rec.armed) return;
   const r = rec;
   rec = null;
   $('#bRec').classList.remove('on');
-  for (const [midi, st] of r.held) r.notes.push({ start: st, end: endTick, midi });
+  for (const h of r.held.values()) r.notes.push({ start: h.start, end: endTick, midi: h.midi, ch: h.ch });
   if (!r.notes.length) return toast('Nothing was recorded.');
   const target = staves()[r.staff];
-  const inst = target.inst;
-  const split = inst.staves.length === 2 && settings.split;
-  const groups = split
-    ? [
-        { staff: inst.staves[0], notes: r.notes.filter((n) => n.midi >= 60) },
-        { staff: inst.staves[1], notes: r.notes.filter((n) => n.midi < 60) },
-      ]
-    : [{ staff: target.staff, notes: r.notes }];
+  const byInst = new Map();
+  for (const n of r.notes) {
+    const inst = (n.ch != null && score.instruments.find((i) => i.channel === n.ch)) || target.inst;
+    if (!byInst.has(inst)) byInst.set(inst, []);
+    byInst.get(inst).push(n);
+  }
   const g = settings.grid;
-  const a = Math.floor(Math.min(...r.notes.map((n) => n.start)) / g) * g;
-  const b = Math.max(a + g, Math.ceil(Math.max(...r.notes.map((n) => n.end)) / g) * g);
   commit(() => {
-    for (const grp of groups) {
-      const items = notesToItems(grp.notes, g, score.fifths).filter((it) => it.start >= a);
-      items.forEach((it) => (it.ev.dur = Math.min(it.ev.dur, b - it.start)));
-      grp.staff.events = replaceRegion(grp.staff.events, a, b, items);
+    for (const [inst, list] of byInst) {
+      const split = inst.staves.length === 2 && settings.split;
+      const home = inst === target.inst ? target.staff : inst.staves[0];
+      const groups = split
+        ? [
+            { staff: inst.staves[0], notes: list.filter((n) => n.midi >= 60) },
+            { staff: inst.staves[1], notes: list.filter((n) => n.midi < 60) },
+          ]
+        : [{ staff: home, notes: list }];
+      const a = Math.max(0, Math.floor(Math.min(...list.map((n) => n.start)) / g) * g);
+      const b = Math.max(a + g, Math.ceil(Math.max(...list.map((n) => n.end)) / g) * g);
+      for (const grp of groups) {
+        if (!grp.notes.length) continue; // leave a staff alone if nothing was played on it
+        const items = notesToItems(grp.notes, g, score.fifths).filter((it) => it.start >= a);
+        items.forEach((it) => (it.ev.dur = Math.min(it.ev.dur, b - it.start)));
+        grp.staff.events = replaceRegion(grp.staff.events, a, b, items);
+      }
     }
   });
-  toast(`Recorded ${r.notes.length} notes.`);
+  toast(`Recorded ${r.notes.length} notes${byInst.size > 1 ? ` into ${byInst.size} instruments` : ''}.`);
 }
 
 $('#bRec').onclick = () => {
@@ -798,12 +1071,11 @@ $('#bRec').onclick = () => {
     else finishRecording(transportTick() ?? rec.start);
     return;
   }
-  if (live.running && settings.follow) {
-    beginRecording(live.tickNow());
+  if (following()) {
+    beginRecording(transportTick());
     return;
   }
-  if (settings.follow && live.access && live.inputs.length) {
-    // armed: wait for Live to start
+  if (settings.follow && (device.connected || (live.access && live.inputs.length))) {
     rec = { armed: true };
     $('#bRec').classList.add('armed');
     toast('Armed. Press play in Live to record, or press ● again to record with the built-in click.');
@@ -813,7 +1085,24 @@ $('#bRec').onclick = () => {
   startPlayback(Math.floor(caretTick() / M) * M, { record: true });
 };
 
-// ---------------- Ableton Live link ----------------
+// ---------------- following Live (shared by MIDI clock and the device) ----------------
+function followStart(tick) {
+  if (!settings.follow) return;
+  if (tp) stopPlayback();
+  flushFollow();
+  if (rec && rec.armed) {
+    rec = null;
+    $('#bRec').classList.remove('armed');
+    beginRecording(tick);
+  }
+}
+
+function followStop(tick) {
+  flushFollow();
+  if (rec && !rec.armed && !tp) finishRecording(tick);
+}
+
+// ---------------- Ableton Live link over MIDI ports ----------------
 const followOffs = []; // {tick, ch, midi}
 let lastStep = 0;
 
@@ -821,22 +1110,17 @@ const live = new LiveLink({
   onStatus: (s) => ($('#liveStatus').textContent = s),
   onPorts: renderPorts,
   onStart: (tick) => {
-    if (!settings.follow) return;
-    if (tp) stopPlayback();
-    flushFollow();
-    if (rec && rec.armed) {
-      rec = null;
-      $('#bRec').classList.remove('armed');
-      beginRecording(tick);
-    }
+    if (!dev.playing) followStart(tick - offsetTicks());
   },
   onStop: (tick) => {
-    flushFollow();
-    if (rec && !rec.armed && !tp) finishRecording(tick);
+    if (!dev.playing) followStop(tick - offsetTicks());
   },
   onLocate: () => flushFollow(),
-  onClock: (prev, tick) => {
-    if (!settings.follow || !settings.sendOnFollow || !live.output) return;
+  onClock: (prevAbs, tickAbs) => {
+    // The Max for Live device plays the notes itself when it is connected.
+    if (!settings.follow || !settings.sendOnFollow || !live.output || device.connected) return;
+    const prev = prevAbs - offsetTicks();
+    const tick = tickAbs - offsetTicks();
     for (let i = followOffs.length - 1; i >= 0; i--) {
       const o = followOffs[i];
       if (o.tick <= tick) {
@@ -852,25 +1136,15 @@ const live = new LiveLink({
     }
   },
   onNoteOn: (midi, vel) => {
-    if (rec && !rec.armed) {
-      const t = transportTick();
-      if (t !== null) rec.held.set(midi, t);
-      return;
-    }
-    if (settings.stepInput && !playing()) {
+    if (recNoteOn('k' + midi, midi, null, transportTick())) return;
+    if (settings.stepInput && !playing() && !(rec && !rec.armed)) {
       const now = performance.now();
       enterMidi([midi], now - lastStep < 70);
       lastStep = now;
       if (settings.playVia === 'synth') synthNote(midi, audioContext().currentTime, 0.3, vel);
     }
   },
-  onNoteOff: (midi) => {
-    if (rec && !rec.armed && rec.held.has(midi)) {
-      const t = transportTick();
-      rec.notes.push({ start: rec.held.get(midi), end: t ?? rec.held.get(midi) + settings.grid, midi });
-      rec.held.delete(midi);
-    }
-  },
+  onNoteOff: (midi) => recNoteOff('k' + midi, transportTick()),
 });
 
 function flushFollow() {
@@ -894,7 +1168,50 @@ function renderPorts() {
 $('#selOut').onchange = (e) => live.setOutput(e.target.value);
 $('#selIn').onchange = (e) => live.setInput(e.target.value);
 
-function bindSetting(id, key, numeric = false) {
+// ---------------- Max for Live device link ----------------
+const device = new DeviceLink({
+  onStatus: (s, ok) => {
+    $('#devStatus').textContent = s;
+    $('#devStatus').classList.toggle('ok', !!ok);
+  },
+  onOpen: () => sendScoreToDevice(),
+  onTransport: ({ tick, playing: isPlaying, tempo }) => {
+    if (!device.connected && isPlaying) return;
+    const was = dev.playing;
+    dev = { playing: !!isPlaying, tick, tempo: tempo || dev.tempo, at: performance.now() };
+    if (isPlaying && !was) followStart(tick - offsetTicks());
+    if (!isPlaying && was) followStop(tick - offsetTicks());
+  },
+  onNote: ({ ch, pitch, vel, tick, on }) => {
+    const key = `d${ch}:${pitch}`;
+    const t = tick - offsetTicks();
+    if (on && vel > 0) recNoteOn(key, pitch, ch, t);
+    else recNoteOff(key, t);
+  },
+});
+
+let deviceTimer = null;
+function scheduleDeviceSync() {
+  clearTimeout(deviceTimer);
+  deviceTimer = setTimeout(sendScoreToDevice, 150);
+}
+
+function sendScoreToDevice() {
+  if (!device.connected) return;
+  const off = offsetTicks();
+  const byCh = {};
+  const names = {};
+  for (const inst of score.instruments) names[inst.channel] = inst.name;
+  if (settings.sendOnFollow) {
+    for (const n of notes()) {
+      const ch = n.ch + 1;
+      (byCh[ch] = byCh[ch] || []).push(n.tick + off, n.dur, n.midi, n.vel);
+    }
+  }
+  device.send({ type: 'score', notes: byCh, names, tempo: score.tempo });
+}
+
+function bindSetting(id, key, numeric = false, after = null) {
   const el = $(id);
   if (el.type === 'checkbox') el.checked = settings[key];
   else el.value = settings[key];
@@ -902,15 +1219,18 @@ function bindSetting(id, key, numeric = false) {
     settings[key] = el.type === 'checkbox' ? el.checked : numeric ? +el.value : el.value;
     saveSettings();
     if (key === 'follow' && !el.checked) flushFollow();
+    if (after) after();
   };
 }
 bindSetting('#chkFollow', 'follow');
-bindSetting('#chkSend', 'sendOnFollow');
+bindSetting('#chkSend', 'sendOnFollow', false, sendScoreToDevice);
 bindSetting('#chkStep', 'stepInput');
 bindSetting('#chkSplit', 'split');
 bindSetting('#chkMetro', 'metronome');
 bindSetting('#selGrid', 'grid', true);
 bindSetting('#selVia', 'playVia');
+bindSetting('#inStartBar', 'startBar', true, sendScoreToDevice);
+bindSetting('#chkDevice', 'useDevice', false, () => (settings.useDevice ? device.connect() : device.disconnect()));
 
 $('#bConnect').onclick = async () => {
   if (!live.access) await live.init();
@@ -939,11 +1259,14 @@ function frame() {
     } else ph.style.display = 'none';
   }
   const M = measureTicks(score);
-  const lt = live.running ? live.tickNow() : live.tick;
-  const bpm = live.bpm ? live.bpm.toFixed(1) + ' BPM' : 'no clock yet';
-  $('#liveReadout').textContent = `${live.running ? '▶ Playing' : '■ Stopped'} · ${bpm} · bar ${Math.floor(lt / M) + 1}`;
-  $('#stLive').textContent = live.access ? (live.running ? `Live ▶ ${live.bpm ? Math.round(live.bpm) : ''}` : 'Live ready') : 'Live: not connected';
-  $('#stLive').classList.toggle('on', live.running);
+  const src = dev.playing || device.connected ? 'device' : 'clock';
+  const isPlaying = dev.playing || live.running;
+  const absTick = src === 'device' ? (dev.playing ? dev.tick + ((performance.now() - dev.at) / 1000) * (dev.tempo / 60) * TPQ : dev.tick) : live.running ? live.tickNow() : live.tick;
+  const bpm = src === 'device' ? dev.tempo.toFixed(1) + ' BPM' : live.bpm ? live.bpm.toFixed(1) + ' BPM' : 'no clock yet';
+  $('#liveReadout').textContent = `${isPlaying ? '▶ Playing' : '■ Stopped'} · ${bpm} · Live bar ${Math.floor(absTick / M) + 1}`;
+  const connected = device.connected || live.access;
+  $('#stLive').textContent = connected ? (isPlaying ? `Live ▶ ${Math.round(src === 'device' ? dev.tempo : live.bpm || 0)}` : device.connected ? 'Live device ready' : 'Live ready') : 'Live: not connected';
+  $('#stLive').classList.toggle('on', isPlaying);
   requestAnimationFrame(frame);
 }
 
@@ -951,6 +1274,7 @@ function frame() {
 syncScoreInputs();
 draw();
 requestAnimationFrame(frame);
+if (settings.useDevice) device.connect();
 window.addEventListener('resize', () => {
   clearTimeout(window._rz);
   window._rz = setTimeout(() => draw(), 150);
