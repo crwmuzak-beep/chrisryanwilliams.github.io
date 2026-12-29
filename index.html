@@ -1,227 +1,248 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Chris Ryan Williams — artist and musician, Brooklyn NY. Shows, highlights, contact.">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chris Ryan Williams</title>
+<meta name="claude:search" content="Website for trumpeter Chris Ryan Williams. His name runs edge to edge under a stage photo of him playing. The home page is running text over the image; menu views cover shows, music, video, press, projects and about. Dark plum and deep blue.">
+<meta name="description" content="Chris Ryan Williams, trumpet and electronics. Odu: Vibration II, shows, music and booking.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..700&display=swap" rel="stylesheet">
 <style>
-/* ===== HOME (index.html) — one-page landing. Reads content/settings.js, shows.js, about.js =====
-   Video backdrop in full colour, large name, three columns: about / shows / highlights. */
-:root{
-  --bg:#121212;                       /* charcoal behind everything */
-  --veil:rgba(14,14,14,.42);          /* <- darkness over the video: raise for calmer, lower to see more video */
-  --fg:#ebe8e2; --mute:rgba(235,232,226,.62); --line:rgba(235,232,226,.28);
-  --sans:"Space Grotesk",system-ui,sans-serif;
-  --mono:"Space Mono",ui-monospace,Menlo,monospace;
-  --gut:clamp(16px,2vw,36px);
-}
-*{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;color:var(--fg);background:transparent;font:400 17px/1.4 var(--sans);
-  -webkit-font-smoothing:antialiased;text-shadow:0 1px 14px rgba(0,0,0,.35)}
+/* Quiet type, loud image. Home is running text passing over a photo that stays put.
+   The few facts that matter most (.big) are set large; everything else is one size. */
+:root{color-scheme:dark;--dusk:#1b1117;--blue:#0c0a4d;--light:#f4e1d1;--gut:clamp(16px,2.2vw,36px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--dusk);color:var(--light);font:400 17px/1.5 "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;overflow-x:clip}
+body:not([data-view=home]){background:var(--blue)}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.18em}
-a:hover{text-decoration-thickness:2px}
-::selection{background:var(--fg);color:var(--bg)}
+a:hover{text-decoration-thickness:3px}
+:focus-visible{outline:2px solid var(--light);outline-offset:3px}
+h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit;font-size:inherit}
+ul{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:12px 0;cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+.key{font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* ---------- backdrop: your own video file (background.mp4) under a charcoal veil ---------- */
-.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg) url(background.jpg) center/cover no-repeat}
-.bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);
-  filter:saturate(1.1);opacity:0;transition:opacity 1s ease}
-.bg.playing video{opacity:1}   /* fades in once playing; until then the still image (background.jpg) shows */
-.veil{position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 120% 90% at 50% 40%,transparent 30%,rgba(0,0,0,.45) 100%),var(--veil)}
+/* a line that always runs edge to edge */
+.fit .row{white-space:nowrap;line-height:.86;font-weight:600;letter-spacing:-.035em}
+h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}
 
-/* ---------- name ---------- */
-.name{margin:0;padding:calc(var(--gut)*.8) var(--gut) 0;font:700 clamp(3.2rem,10.2vw,13rem)/.86 var(--sans);
-  letter-spacing:-.045em}
-.name span{display:block}
+/* menu: spread across the full width; the page you are on is the wide one */
+nav{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;gap:.8rem;padding:10px var(--gut)}
+nav a{text-decoration:none;padding:10px 0}
+nav a:hover{text-decoration:underline}
+nav a[aria-current]{font-weight:600;text-decoration:underline}
+body[data-view=home] nav .me{display:none}
 
-/* ---------- three columns ---------- */
-.grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:calc(var(--gut)*1.4);padding:clamp(28px,4vw,64px) var(--gut) var(--gut);align-items:start}
-h2{font:400 .78rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);
-  margin:0 0 1.1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line)}
-h2 i{font-style:normal;color:var(--fg);margin-right:.8em}
+/* home: the image stays put and the words pass over it */
+.stage{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--dusk) url(hero.jpg) 51% 57%/cover no-repeat}
+body:not([data-view=home]) .stage{display:none}
+/* the player is built at 2x size and shrunk so YouTube serves better quality; it stays hidden unless actually playing */
+.stage .yt{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s}
+.stage.playing .yt{opacity:1}
+.stage .yt iframe{position:absolute;top:50%;left:50%;border:0;width:200vw;height:112.5vw;min-height:200vh;min-width:355.56vh;transform:translate(-50%,-50%) scale(.56)}
+@media(max-aspect-ratio:1/1){.stage .yt iframe{left:calc(50% + 32vh)}} /* he sits left of center in the video: keep him in frame on phones */
+.stage::before,.stage::after{content:"";position:absolute;inset:0;z-index:1}
+.stage::before{background:linear-gradient(#1b1117b3,#1b111700 20%,#1b111700 58%,#1b1117d9)}
+.stage::after{background:var(--dusk);opacity:var(--dim,0)}
+.open{height:100vh;height:100svh;min-height:500px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gut) calc(var(--gut)*.9)}
+.open .line{display:flex;justify-content:flex-end;align-items:center;gap:1rem;margin-bottom:1.4rem}
+.ctl{display:flex;gap:1.2rem}
 
-/* about */
-.bio p{margin:0;font-size:clamp(1.3rem,1.95vw,2.25rem);line-height:1.16;font-weight:400;letter-spacing:-.015em}
-.bio p b{font-weight:600}
-.bio .more{display:none}
-.bio.open .more{display:block}
-.bio .more p{font-size:clamp(1rem,1.1vw,1.2rem);line-height:1.5;color:var(--mute);margin-top:1em;letter-spacing:0}
-.toggle{margin-top:1.3rem;background:none;color:var(--fg);border:1px solid var(--line);font:400 .74rem var(--mono);
-  letter-spacing:.12em;text-transform:uppercase;padding:.6em .9em;cursor:pointer;text-shadow:none}
-.toggle:hover{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.words{padding:18vh var(--gut) 22vh}
+.words>p,.words>div{font-size:clamp(1.35rem,2.35vw,2.35rem);line-height:1.34;max-width:25em;text-wrap:pretty}
+.words>.wideblock,.words>.b{max-width:none}.words .wideblock p:not(.big){max-width:25em}
+.words>*+*{margin-top:clamp(72px,17vh,190px)}
+.words .b{margin-left:22%}.words .c{margin-left:41%;max-width:22em}
+.words p+p{margin-top:1em}.words>p+p{margin-top:clamp(72px,17vh,190px)}
+.words>.fit{max-width:none;margin-bottom:-6vh}
+.words .big{font-size:clamp(2.1rem,5.3vw,5.6rem);line-height:1.02;font-weight:600;letter-spacing:-.035em;max-width:none;text-wrap:balance}
+.words .big+p{margin-top:.9em}.words .b p{max-width:25em}.words .b .big{max-width:none}
+.credit{font-size:.85rem}
 
-/* shows: mono date column + title */
-.shows ol{list-style:none;margin:0;padding:0}
-.shows li{display:grid;grid-template-columns:5.2rem 1fr;gap:.2rem .9rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
-.shows li:first-child{padding-top:0}
-.date{font:400 .78rem/1.9 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
-.shows .t{font-size:clamp(1.05rem,1.3vw,1.45rem);line-height:1.15;font-weight:500;letter-spacing:-.01em}
-.shows .t a{text-decoration:none}
-.shows .t a:hover{text-decoration:underline}
-.shows .v{grid-column:2;font-size:.92rem;color:var(--mute)}
-#showsFeed{max-height:clamp(18rem,48vh,32rem)}   /* performances: scrolls like News */
-#showsFeed li:last-child{border-bottom:0}
-.shows li.up .date{color:var(--fg);font-weight:700}
-.shows li:not(.up) .date{opacity:.75}
-.all{display:inline-block;margin-top:1.1rem;font:400 .74rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+/* ending, on every page: the bell of the horn, with ways to stay in touch */
+footer{position:relative;min-height:100vh;min-height:100svh;background:#060522 url(horn.jpg) 36% 30%/cover no-repeat;padding:var(--gut);display:flex;flex-direction:column;justify-content:flex-end}
+footer::before{content:"";position:absolute;inset:0;background:linear-gradient(#06052200 35%,#060522e6 78%)}
+footer>*{position:relative}
+.reach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4rem 8%;align-items:end;font-size:1.15rem}
+form{display:flex;gap:1rem;background:var(--light);color:#0c0a4d;margin-top:.9rem;padding-left:16px}
+form input{flex:1;font:inherit;color:inherit;background:none;border:0;padding:15px 0}
+form input::placeholder{color:#0c0a4d;opacity:.72}
+form :focus-visible{outline-color:#0c0a4d;outline-offset:-3px}
+form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:hover{text-decoration:underline}
+.msg{margin-top:.6rem}.msg:empty{display:none}
+#contact .credit{margin-top:1.2rem}
 
-/* highlights */
-.hl ul{list-style:none;margin:0;padding:0}
-.hl li a{text-decoration-color:var(--line)} .hl li a:hover{text-decoration-color:var(--fg)}
-.hl li{font-size:clamp(1.02rem,1.22vw,1.35rem);line-height:1.2;font-weight:500;letter-spacing:-.01em;padding:0 0 .9rem;margin:0 0 .9rem;border-bottom:1px solid var(--line)}
-#hlRest li:last-child{border-bottom:0;margin-bottom:0}
-/* scrolling news feed: everything above "Commissions" */
-.feed{max-height:clamp(13rem,34vh,22rem);overflow-y:auto;overscroll-behavior:contain;margin:0 0 .9rem;padding-right:.6rem;
-  border-bottom:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.feed::-webkit-scrollbar{width:4px}.feed::-webkit-scrollbar-thumb{background:var(--line)}
-.feed.scrolls{-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
-.feed.scrolls.end{-webkit-mask-image:none;mask-image:none}
-.feed li:last-child{border-bottom:0}
-.feedhint{display:none;font:400 .68rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:-.5rem 0 .9rem}
-.feedhint.show{display:block}
-.feed:empty,.feed:has(ul:empty){display:none}
-.hl small{display:block;font-size:.76em;line-height:1.4;margin-top:.3em;font-weight:400;color:var(--mute);letter-spacing:0}
+/* the other pages */
+.page{padding:clamp(110px,19vh,190px) var(--gut) 20vh}
+.gigs li{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 4%;align-items:baseline;padding:.32em 0}
+.gigs .v{font-size:clamp(1.5rem,2.7vw,2.7rem);line-height:1.08;font-weight:500}
+.gigs .next .v{font-size:clamp(2.2rem,5.6vw,5.8rem);line-height:.98}
+.gigs .next{padding-bottom:9vh}
+.disc>li{margin-bottom:13vh}.disc>li:nth-child(even){margin-left:22%}.disc>li:nth-child(3n){margin-left:41%}
+.disc h3{font-size:clamp(2.2rem,5.4vw,5.6rem);line-height:.96;font-weight:500;margin-bottom:.35em}
+.disc p{font-size:1.15rem;max-width:34em}
+.player{width:100%;max-width:640px;height:120px;border:0;display:block;margin-top:1rem}
+.film{width:min(100%,1180px);margin-bottom:14vh}.film:nth-of-type(even){margin-left:auto;width:min(100%,900px)}
+.film .frame{position:relative;aspect-ratio:16/9;background:#060522;margin-bottom:.9rem}
+.film iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.film .frame>a{position:absolute;inset:0;display:grid;place-items:center;font-size:1.5rem}
+.run{font-size:clamp(1.2rem,1.75vw,1.75rem);line-height:1.55;max-width:44em}
+.run+.run{margin-top:11vh}.run:nth-of-type(even){margin-left:14%}
+.run span.it{display:block;padding-left:1.2em;text-indent:-1.2em}
+.bio{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7%;align-items:start}
+.bio p{font-size:clamp(1.15rem,1.6vw,1.6rem);line-height:1.5}.bio p+p{margin-top:1.1em}
+.bio figure{margin:0 calc(var(--gut)*-1) 0 0}.bio img{display:block;width:100%}
+[hidden]{display:none!important}
 
-/* ---------- contact strip ---------- */
-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem 2rem;
-  border-top:1px solid var(--line);margin:calc(var(--gut)*.6) var(--gut) 0;padding:1.1rem 0 1.8rem}
-.mail{font-size:clamp(1.4rem,2.4vw,2.8rem);font-weight:500;letter-spacing:-.025em;line-height:1;text-decoration:none}
-.mail:hover{text-decoration:underline}
-.contact{display:flex;flex-wrap:wrap;align-items:baseline;gap:.6rem 1.4rem}
-.kit{font:400 .8rem var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);padding:.55em .8em;text-decoration:none;text-shadow:none}
-.kit:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.links{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font:400 .8rem var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.links a{text-decoration:none;color:var(--mute)} .links a:hover{color:var(--fg)}
-.snd{font:400 .74rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--fg);background:none;
-  border:1px solid var(--line);padding:.6em .9em;cursor:pointer;text-shadow:none}
-.snd:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.snd::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--mute);margin-right:.6em;vertical-align:.05em}
-.snd.on::before{background:#e8e3d6;box-shadow:0 0 8px #e8e3d6}
-
-/* ---------- smaller screens ---------- */
-@media (max-width:1100px){
-  .grid{grid-template-columns:1fr 1fr}
-  .bio{grid-column:1/-1}
+@media(max-width:820px){
+  nav{display:grid;grid-template-columns:repeat(4,auto);gap:0 .6rem;font-size:15px}nav a{padding:9px 0}
+  nav .me{grid-column:1/-1}
+  .words .b,.words .c,.disc>li:nth-child(n),.run:nth-of-type(even){margin-left:0}
+  .words .b{padding-left:9%}.words .c{padding-left:18%}
+  .reach,.bio,.gigs li{grid-template-columns:minmax(0,1fr)}.gigs li{padding:.6em 0}
+  .page{padding-top:176px}.bio figure{margin:0 calc(var(--gut)*-1);order:-1}.bio{gap:2rem}
+  .open .line{font-size:15px}
 }
-@media (max-width:680px){
-  .grid{grid-template-columns:1fr;gap:2.6rem}
-  .name{font-size:15.5vw;line-height:.9}
-  footer{flex-direction:column;align-items:flex-start}
-}
-.ctl{display:flex;gap:.6rem}
-</style></head>
-<body>
-<div class="bg" id="bg"><video id="vid" autoplay muted loop playsinline preload="auto" poster="background.jpg" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"><source src="background.mp4" type="video/mp4"></video></div><div class="veil"></div>
+</style>
+</head>
+<body data-view="home">
+<nav aria-label="Main"><a class="me" href="#home">Chris Ryan Williams</a><a href="#shows">Shows</a><a href="#music">Music</a><a href="#video">Video</a><a href="#press">Press</a><a href="#projects">Projects</a><a href="#about">About</a><a href="#list">Mailing list</a><a href="#contact">Contact</a></nav>
+<div class="stage" id="stage"><div class="yt"><div id="yt"></div></div></div>
 
-<h1 class="name" id="name"></h1>
-
-<main class="grid">
-  <section aria-labelledby="ah"><h2 id="ah"><i>01</i>Who</h2><div class="bio" id="bio"></div></section>
-  <section class="shows" id="showsWrap" aria-labelledby="sh"><h2><i>02</i><span id="sh">Performances</span></h2><div class="feed" id="showsFeed"><ol id="shows"></ol></div><span class="feedhint" id="showsHint">scroll for more ↓</span></section>
-  <section class="hl" aria-labelledby="hh"><h2 id="hh"><i>03</i>News</h2><ul id="hl"></ul><div class="feed" id="feed"><ul id="hlFeed"></ul></div><span class="feedhint" id="feedHint">scroll for more ↓</span><ul id="hlRest"></ul></section>
+<main id="home" data-page>
+  <section class="open">
+    <div class="line"><span class="ctl" id="ctl" hidden><button id="snd" type="button">Sound on</button><button id="pp" type="button">Pause</button></span></div>
+    <h1 class="fit" data-rows="Chris Ryan|Williams"></h1>
+  </section>
+  <section class="words" id="words"></section>
 </main>
+<main id="shows" data-page class="page" hidden></main>
+<main id="music" data-page class="page" hidden></main>
+<main id="video" data-page class="page" hidden></main>
+<main id="press" data-page class="page" hidden></main>
+<main id="projects" data-page class="page" hidden></main>
+<main id="about" data-page class="page" hidden></main>
 
 <footer>
-  <div class="contact"><a class="mail" id="mail"></a><a class="kit" id="kit" target="_blank" rel="noopener" hidden>Press Kit ↗</a></div>
-  <nav class="links" id="links" aria-label="Elsewhere"></nav>
-  <div class="ctl"><button class="snd" id="pp" type="button">Pause</button><button class="snd" id="snd" type="button">Sound off</button></div>
+  <div class="reach"><section id="list" aria-label="Mailing list"></section><section id="contact" aria-label="Contact"></section></div>
 </footer>
 
-<script src="settings.js"></script>
+<script src="content.js"></script>
 <script src="shows.js"></script>
-<script src="about.js"></script>
 <script>
-(function(){
-  var SITE=window.SITE||{};   // backdrop video = background.mp4 (still image = background.jpg), next to this file
-  var h=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-  var $=function(id){return document.getElementById(id)};
+{
+  const S = window.SITE, $ = id => document.getElementById(id);
+  const h = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const a = (url, t) => url ? `<a href="${h(url)}" target="_blank" rel="noopener">${h(t)}</a>` : h(t);
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  /* Bandcamp / Vimeo / YouTube players only run on the real site; elsewhere a link shows instead */
+  const LIVE = /chrisryanwilliams|github\.io$|^localhost$|^127\./.test(location.hostname);
+  const and = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l.at(-1);
 
-  /* name: last word on its own line */
-  var words=(SITE.name||"").trim().split(/\s+/), last=words.pop();
-  $("name").innerHTML=(words.length?'<span>'+h(words.join(" "))+'</span>':'')+'<span>'+h(last)+'</span>';
-  document.title=SITE.name||"";
+  /* ----- shows ----- */
+  const day = s => { const [y, m, d] = s.date.split("-"); return new Date(y, m - 1, d); };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const fmt = (s, o) => day(s).toLocaleDateString("en-US", {month: "long", day: "numeric", ...o});
+  const town = s => s.city.split(",")[0];
+  const up = S.shows.filter(s => day(s) >= today).sort((x, y) => x.date < y.date ? -1 : 1);
+  const past = S.shows.filter(s => day(s) < today).sort((x, y) => x.date < y.date ? 1 : -1);
+  const gig = (s, cls = "") => `<li class="${cls}"><h3 class="v">${a(s.url, s.venue || town(s))}</h3><p>${h(s.title)}. ${h(s.city)}, ${fmt(s, {year: "numeric"})}.${s.note ? " " + h(s.note) + "." : ""}</p></li>`;
+  $("shows").innerHTML = `<h2 class="sr">Shows</h2><ul class="gigs">${up.map(s => gig(s, "next")).join("")}${past.map(s => gig(s)).join("")}</ul>`;
 
-  /* bio: first paragraph big, the rest behind "Read more" */
-  var about=SITE.about||[], first=h(about[0]||"");
-  if(SITE.name) first=first.replace(h(SITE.name),'<b>'+h(SITE.name)+'</b>');
-  $("bio").innerHTML='<p>'+first+'</p>'+(about.length>1?
-    '<div class="more">'+about.slice(1).map(function(p){return '<p>'+h(p)+'</p>'}).join("")+'</div><button class="toggle" type="button" aria-expanded="false">Read more</button>':'');
-  var tg=$("bio").querySelector(".toggle");
-  if(tg) tg.onclick=function(){var o=$("bio").classList.toggle("open");tg.textContent=o?"Less":"Read more";tg.setAttribute("aria-expanded",o)};
+  /* ----- home: one running text ----- */
+  const o = S.odu, yearAgo = new Date(today); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const towns = new Map(); past.filter(s => day(s) >= yearAgo).forEach(s => { if (!towns.has(town(s))) towns.set(town(s), s.url); });
+  $("words").innerHTML = `
+    <div class="a"><p>${h(S.statement)} ${h(S.statementMore[0])}</p><p>${h(S.statementMore[1])}</p></div>
+    <p class="c">${up[0] ? `His next show is in ${a(up[0].url, town(up[0]))} on ${fmt(up[0])}. ` : ""}In the past year he has played ${and([...towns].map(([t, u]) => a(u, t)))}. <a href="#shows">Every show</a></p>
+    <h2 class="fit" data-rows="Odu:|Vibration II"></h2>
+    <div class="b"><p class="big">${o.honors.map(h).join("<br>")}</p><p>${h(o.text)} ${a(o.url, "Hear it")}</p>${o.quotes.map(q => `<p>“${h(q.text)}” ${h(q.by)}</p>`).join("")}</div>
+    <div class="a wideblock"><p class="big">${h(S.current)}</p><p>${h(S.recognition)}</p></div>
+    <p class="c">“${h(S.ownWords.text)}” ${a(S.ownWords.url, S.ownWords.by)}</p>`;
 
-  /* performances: upcoming (soonest first, bold dates) then past (newest first, faded dates).
-     All of them sit in a scrolling box, like News. */
-  var today=new Date(); today.setHours(0,0,0,0);
-  var d=function(s){var p=s.date.split("-");return new Date(+p[0],p[1]-1,+p[2])};
-  var shows=(SITE.shows||[]).slice();
-  var up=shows.filter(function(s){return d(s)>=today}).sort(function(a,b){return a.date<b.date?-1:1});
-  var past=shows.filter(function(s){return d(s)<today}).sort(function(a,b){return a.date<b.date?1:-1});
-  var all=up.concat(past);
-  var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  var row=function(s){
-    var dt=d(s), isUp=dt>=today, badge=M[dt.getMonth()]+" "+dt.getDate()+(dt.getFullYear()!==today.getFullYear()?" ’"+String(dt.getFullYear()).slice(2):"");
-    var t=h(s.title); if(s.url) t='<a href="'+h(s.url)+'" target="_blank" rel="noopener">'+t+'</a>';
-    return '<li'+(isUp?' class="up"':'')+'><span class="date">'+badge+'</span><div class="t">'+t+'</div><span class="v">'+h([s.venue,s.city].filter(Boolean).join(", "))+'</span></li>';
-  };
-  $("shows").innerHTML=all.map(row).join("");
+  /* ----- inner pages ----- */
+  const rec = m => `<li><h3>${a(m.url, m.title)}</h3><p>${h([m.by + ", " + m.year, m.note].filter(Boolean).join(". ").replace(/\.?$/, "."))}</p>${LIVE && m.player ? `<iframe class="player" loading="lazy" title="${h(m.title)} on Bandcamp" src="https://bandcamp.com/EmbeddedPlayer/album=${h(m.player)}/size=large/bgcol=0c0a4d/linkcol=f4e1d1/tracklist=false/artwork=small/transparent=true/"></iframe>` : ""}</li>`;
+  $("music").innerHTML = `<h2 class="sr">Music</h2><ul class="disc">${[...S.music, ...S.musicWith].map(m => rec(m)).join("")}</ul>`;
+  $("video").innerHTML = `<h2 class="sr">Video</h2>` + S.video.map(v => `<div class="film"><div class="frame">${LIVE ? `<iframe allowfullscreen title="${h(v.title)}" data-src="${h(v.embed)}"></iframe>` : `<a href="${h(v.url)}" target="_blank" rel="noopener">Watch on ${h(v.site)}</a>`}</div><p><span class="key">${h(v.title)}</span> ${h(v.note)}</p></div>`).join("");
+  $("press").innerHTML = `<h2 class="sr">Press</h2>` + S.press.map(g => `<p class="run">${h(g.head)}${g.items.map(p => `<span class="it"><span class="key">${h(p.outlet)}</span> ${a(p.url, p.text)}, ${h(p.year)}.</span>`).join(" ")}</p>`).join("");
+  $("projects").innerHTML = `<h2 class="sr">Projects</h2>` + S.projects.map(p => `<p class="run"><span class="key">${a(p.url, p.head)}</span> ${h(p.text)}</p>`).join("");
+  $("about").innerHTML = `<h2 class="sr">About</h2><div class="bio"><div>${S.about.map(p => `<p>${h(p)}</p>`).join("")}</div><figure><img src="portrait.jpg" alt="Portrait of Chris Ryan Williams, one hand over his face"></figure></div>`;
 
-  /* news: scrolling feed (everything above "Commissions") · fixed rest (Commissions and below) */
-  var item=function(x){
-    var a=typeof x==="string"?x:(x.text||""), url=typeof x==="string"?"":(x.url||"");
-    var head=function(t){return url?'<a href="'+h(url)+'" target="_blank" rel="noopener">'+h(t)+'</a>':h(t)};
-    var i=a.indexOf("): "), m=a.match(/^(Commissions|Residencies|Fellowships & grants|Fellowships|Grants|Education|Teaching|Awards|Recordings):\s*/i);
-    var li=function(hd,rest){return '<li>'+head(hd)+'<small>'+h(rest.replace(/;\s*/g," · "))+'</small></li>'};
-    if(i>-1) return li(a.slice(0,i+1),a.slice(i+3));
-    if(m) return li(m[1],a.slice(m[0].length));
-    return '<li>'+head(a)+'</li>';
-  };
-  var acc=SITE.accomplishments||[], txt=function(x){return typeof x==="string"?x:(x.text||"")};
-  var fs=0,   // the feed starts at the top of News
-      fe=acc.findIndex(function(x){return /^Commissions:/i.test(txt(x))});
-  if(fe<0) fe=acc.length;
-  $("hl").innerHTML=acc.slice(0,fs).map(item).join("");
-  $("hlFeed").innerHTML=acc.slice(fs,fe).map(item).join("");
-  $("hlRest").innerHTML=acc.slice(fe).map(item).join("");
-  /* scrolling boxes (News + Performances): fade at the bottom and a "scroll for more" hint while there's more below */
-  [["feed","feedHint"],["showsFeed","showsHint"]].forEach(function(pair){
-    var feed=$(pair[0]), hint=$(pair[1]);
-    var feedCheck=function(){
-      var over=feed.scrollHeight>feed.clientHeight+4, end=feed.scrollTop+feed.clientHeight>=feed.scrollHeight-4;
-      feed.classList.toggle("scrolls",over); feed.classList.toggle("end",over&&end); hint.classList.toggle("show",over&&!end);
-    };
-    feed.addEventListener("scroll",feedCheck,{passive:true}); window.addEventListener("resize",feedCheck);
-    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(feedCheck); feedCheck();
+  /* ----- mailing list and contact ----- */
+  const L = S.mailingList;
+  $("list").innerHTML = `<h2>${h(L.title)} ${h(L.text)}</h2><form action="${h(L.formUrl)}" method="post" target="_blank"><input id="email" type="email" name="${h(L.emailField)}" placeholder="Email address" aria-label="Email address" autocomplete="email" required><button>Subscribe</button></form><p class="msg" role="status"></p>`;
+  $("list").querySelector("form").addEventListener("submit", e => {
+    const msg = $("list").querySelector(".msg");
+    if (!L.formUrl) { e.preventDefault(); msg.textContent = "Signup isn’t connected yet. Your address wasn’t saved."; }
+    else msg.textContent = "Finish signing up in the tab that just opened.";
   });
+  /* no signup service yet: keep the form and its menu link out of sight until formUrl is filled in */
+  if (!L.formUrl) { $("list").remove(); document.querySelector('nav a[href="#list"]').remove(); }
+  $("contact").innerHTML = `<p>To book Chris, write to <a href="mailto:${h(S.email)}">${h(S.email)}</a>. ${a(S.pressKit, "Press kit")}, ${S.social.map(l => a(l.url, l.label)).join(", ")}.</p><p class="credit">${h(S.photoCredits)}</p>`;
 
-  /* contact */
-  if(SITE.email){$("mail").href="mailto:"+SITE.email;$("mail").textContent=SITE.email}
-  var kitUrl=(SITE.pressKit===undefined)?"https://s.disco.ac/pvwjgkvdtvmt":SITE.pressKit;   // Press Kit link (set pressKit:"" in settings.js to hide)
-  if(kitUrl){$("kit").href=kitUrl;$("kit").hidden=false}
-  $("links").innerHTML=(SITE.social||[]).map(function(s){return '<a href="'+h(s.url)+'" target="_blank" rel="noopener">'+h(s.label)+'</a>'}).join("");
+  /* ----- edge-to-edge lines: one line on wide screens, two on phones ----- */
+  const narrow = matchMedia("(max-width:820px)"), lines = [...document.querySelectorAll(".fit")];
+  const fitAll = () => lines.forEach(el => {
+    const parts = el.dataset.rows.split("|"), rows = narrow.matches ? parts : [parts.join(" ")];
+    if (!el.clientWidth) return;
+    el.innerHTML = rows.map(t => `<span class="row" style="display:block;width:max-content;font-size:100px">${h(t)}</span>`).join(" ");
+    const size = Math.min(...[...el.children].map(c => 100 * el.clientWidth / c.getBoundingClientRect().width));
+    [...el.children].forEach(c => c.style.fontSize = size + "px");
+  });
+  let lastW = 0; const sizes = new ResizeObserver(() => { if (innerWidth !== lastW) { lastW = innerWidth; fitAll(); } }); sizes.observe(document.body);
+  document.fonts.load("600 20px 'Libre Franklin'").then(() => document.fonts.ready).then(fitAll);
+  /* the image dims as the words arrive */
+  const dim = () => $("stage").style.setProperty("--dim", Math.min(.74, scrollY / innerHeight * .95).toFixed(3));
+  addEventListener("scroll", dim, {passive: true}); dim();
 
-  /* backdrop video: plain muted looping video file — no YouTube, so no play buttons or controls.
-     If a browser blocks autoplay (e.g. iPhone Low Power Mode), the still image shows and the video
-     starts on the visitor's first tap/click/key press. */
-  var v=$("vid"), bg=$("bg"), pp=$("pp"), snd=$("snd"), paused=false;
-  v.muted=true;
-  v.addEventListener("playing",function(){ bg.classList.add("playing"); });
-  var kick=function(){ if(!paused&&v.paused){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); } };
-  ["pointerdown","touchend","keydown"].forEach(function(ev){ document.addEventListener(ev,kick,{passive:true}); });
-  document.addEventListener("visibilitychange",function(){ if(!document.hidden) kick(); });
-  kick(); setTimeout(kick,1500);
+  /* ----- opening video (YouTube, silent until Sound on). The photo shows until it plays, and if it can't. ----- */
+  const hero = $("stage");
+  let yt = null, off = calm, hideT;
+  const home = () => document.body.dataset.view === "home";
+  const kick = () => { if (yt && !off && home() && yt.getPlayerState() !== 1) yt.playVideo(); };
+  const rest = () => { if (yt) yt.pauseVideo(); };
+  const label = () => { $("pp").textContent = off ? "Play" : "Pause"; $("snd").textContent = !yt || yt.isMuted() ? "Sound on" : "Sound off"; };
+  if (LIVE && S.openingVideo) {
+    window.onYouTubeIframeAPIReady = () => {
+      const p = new YT.Player("yt", {
+        videoId: S.openingVideo, host: "https://www.youtube-nocookie.com",
+        playerVars: {autoplay: calm ? 0 : 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, iv_load_policy: 3, fs: 0},
+        events: {
+          onReady() { yt = p; p.mute(); p.getIframe().tabIndex = -1; $("ctl").hidden = false; label(); kick(); },
+          onStateChange(e) {
+            clearTimeout(hideT);
+            if (e.data === 1) hero.classList.add("playing");
+            else if (e.data === 3) hideT = setTimeout(() => hero.classList.remove("playing"), 700);
+            else { hero.classList.remove("playing"); if (e.data === 0) { p.seekTo(0, true); kick(); } }
+          }
+        }
+      });
+      /* loop just before the end so YouTube's end screen never shows */
+      setInterval(() => { if (yt && yt.getDuration() > 1 && yt.getCurrentTime() > yt.getDuration() - .6) yt.seekTo(0, true); }, 250);
+    };
+    document.head.append(Object.assign(document.createElement("script"), {src: "https://www.youtube.com/iframe_api"}));
+  }
+  $("pp").onclick = () => { off = !off; off ? rest() : kick(); label(); };
+  $("snd").onclick = () => { if (yt.isMuted()) { yt.unMute(); yt.setVolume(100); off = false; kick(); $("snd").textContent = "Sound off"; $("pp").textContent = "Pause"; } else { yt.mute(); $("snd").textContent = "Sound on"; } };
+  addEventListener("pointerdown", e => { if (!e.target.closest?.("button")) kick(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
 
-  pp.onclick=function(){
-    paused=!paused;
-    if(paused){ v.pause(); } else { kick(); }
-    pp.textContent=paused?"Play":"Pause";
+  /* ----- menu: each page has its own address, e.g. /#shows ----- */
+  const go = first => {
+    const id = location.hash.slice(1), views = [...document.querySelectorAll("[data-page]")];
+    if (id === "contact" || id === "list") { ($(id) || $("contact")).scrollIntoView({block: "end", behavior: calm ? "auto" : "smooth"}); return; }
+    const view = views.some(p => p.id === id) ? id : "home";
+    views.forEach(p => p.hidden = p.id !== view);
+    document.body.dataset.view = view;
+    document.querySelectorAll("nav a").forEach(l => l.hash === "#" + view ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current"));
+    $(view).querySelectorAll("iframe[data-src]").forEach(f => { f.src = f.dataset.src; f.removeAttribute("data-src"); });
+    if (view === "home") { fitAll(); kick(); } else rest();
+    if (!first) scrollTo({top: 0, behavior: "instant"});
   };
-  snd.onclick=function(){
-    var m=v.muted; v.muted=!m; if(m){ v.volume=1; if(paused){ paused=false; pp.textContent="Pause"; } kick(); }
-    snd.textContent=m?"Sound on":"Sound off"; snd.classList.toggle("on",m);
-  };
-
-})();
+  addEventListener("hashchange", () => go()); go(true);
+}
 </script>
-</body></html>
+</body>
+</html>
