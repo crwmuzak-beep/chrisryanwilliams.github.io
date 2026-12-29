@@ -82,8 +82,12 @@ Object.assign(SITE, {
       {outlet: "Pitchfork", text: "15 New Albums You Should Listen to Now", year: "2025", url: "https://pitchfork.com/news/15-new-albums-you-should-listen-to-now-geese-young-thug"},
       {outlet: "Bandcamp Daily", text: "Best experimental music of September", year: "2025", url: "https://daily.bandcamp.com/best-experimental/the-best-experimental-music-on-bandcamp-september-2025"},
       {outlet: "Spectrum Culture", text: "Album review by Reed Jackson", year: "2025", url: "https://spectrumculture.com/2025/11/12/chris-williams-odu-vibration-ii-review/"},
+      {outlet: "Dada Strain", text: "Album review by Piotr Orlov", year: "2025", url: "https://dadastrain.substack.com/p/new-dada-music_september-2025"},
+      {outlet: "Night After Night", text: "Steve Smith’s pick of the week’s new records", year: "2025", url: "https://nightafternight.substack.com/p/for-the-record-sept-26-2025"},
       {outlet: "Dark Forces Swing", text: "Hank Shteamer’s best jazz of 2025", year: "2025", url: "https://darkforcesswing.substack.com/p/best-of-2025-jazz-on-record"},
       {outlet: "Foxy Digitalis", text: "A 2025 look back", year: "2025", url: "https://foxydigitalis.zone/2025/12/18/music-that-mattered-when-nothing-else-made-sense-a-2025-look-back/"},
+      {outlet: "The Wire", text: "Hybrid Vigour, an essay by Stewart Smith on Odu and HxH", year: "2025", url: "https://thewire.co.uk/in-writing/essays/hybrid-vigour"},
+      {outlet: "Treble", text: "11 great experimental albums from winter 2026", year: "2026", url: "https://www.treblezine.com/11-great-experimental-albums-from-winter-2026/"},
       {outlet: "In Sheeps Clothing", text: "Odu expands in new performance footage", year: "2026", url: "https://insheepsclothinghifi.com/chris-williams-odu-vibration-ii-expands-in-new-performance-footage/"}
     ]},
     {head: "Interviews and profiles", items: [
@@ -98,8 +102,10 @@ Object.assign(SITE, {
     {head: "On Enthalpy, with Ka Baird", items: [
       {outlet: "SPIN", text: "Breathe the Pressure", year: "2026", url: "https://www.spinmagazine.com/2026/09/ka-baird-and-chris-ryan-williams-breathe-the-pressure/"},
       {outlet: "The Brooklyn Rail", text: "In conversation with MV Carbon", year: "2026", url: "https://brooklynrail.org/2026/11/music/ka-baird-chris-ryan-williams-with-mv-carbon/"},
+      {outlet: "The Wire", text: "Review by Yaz Lancaster, issue 512", year: "2026", url: "https://www.thewire.co.uk/issues/512"},
       {outlet: "The Tonearm", text: "Through the Fractal Smog", year: "2026", url: "https://www.thetonearm.com/ka-baird-and-chris-ryan-williams-through-the-fractal-smog/"},
-      {outlet: "In Sheeps Clothing", text: "Secret Weapon", year: "2026", url: "https://insheepsclothinghifi.com/secret-weapon-ka-baird-and-chris-ryan-williams-on-finding-an-unfamiliar-sound/"}
+      {outlet: "In Sheeps Clothing", text: "Secret Weapon", year: "2026", url: "https://insheepsclothinghifi.com/secret-weapon-ka-baird-and-chris-ryan-williams-on-finding-an-unfamiliar-sound/"},
+      {outlet: "Yellow Green Red", text: "Album review by Matt Korvette", year: "2026", url: "https://yellowgreenred.substack.com/p/yellow-green-red-reviews-mid-december"}
     ]},
     {head: "Earlier", items: [
       {outlet: "Bandcamp Daily", text: "Best experimental music of 2025: HxH, STARK PHENOMENA", year: "2025", url: "https://daily.bandcamp.com/best-of-2025/the-best-experimental-music-of-2025"},
