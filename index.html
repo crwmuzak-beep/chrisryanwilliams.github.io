@@ -152,13 +152,14 @@ form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:h
   $("shows").innerHTML = `<h2 class="sr">Shows</h2><ul class="gigs">${up.map(s => gig(s, "next")).join("")}${past.map(s => gig(s)).join("")}</ul>`;
 
   /* ----- home: one running text ----- */
+  const quote = q => q ? `<p>“${h(q.text)}”<br>${a(q.url, q.by)}</p>` : "";
   const o = S.odu, yearAgo = new Date(today); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
   const towns = new Map(); past.filter(s => day(s) >= yearAgo).forEach(s => { if (!towns.has(town(s))) towns.set(town(s), s.url); });
   $("words").innerHTML = `
-    <div class="a"><p>${h(S.statement)} ${h(S.statementMore[0])}</p><p>${h(S.statementMore[1])}</p></div>
+    <div class="a"><p>${h(S.statement)} ${h(S.statementMore[0])}</p><p>${h(S.statementMore[1])}</p>${quote(S.statementQuote)}</div>
     <p class="c">${up[0] ? `His next show is in ${a(up[0].url, town(up[0]))} on ${fmt(up[0])}. ` : ""}In the past year he has played ${and([...towns].map(([t, u]) => a(u, t)))}. <a href="#shows">Every show</a></p>
     <h2 class="fit" data-rows="Odu:|Vibration II"></h2>
-    <div class="b"><p class="big">${o.honors.map(h).join("<br>")}</p><p>${h(o.text)} ${a(o.url, "Hear it")}</p>${o.quotes.map(q => `<p>“${h(q.text)}” ${h(q.by)}</p>`).join("")}</div>
+    <div class="b"><p class="big">${o.honors.map(h).join("<br>")}</p>${o.quotes.map(quote).join("")}<p>${h(o.text)} ${a(o.url, "Hear it")}</p></div>
     <div class="a wideblock"><p class="big">${h(S.current)}</p><p>${h(S.recognition)}</p></div>
     <p class="c">“${h(S.ownWords.text)}” ${a(S.ownWords.url, S.ownWords.by)}</p>`;
 

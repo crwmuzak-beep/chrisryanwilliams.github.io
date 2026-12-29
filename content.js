@@ -28,6 +28,7 @@ Object.assign(SITE, {
     "He came up through jazz and works in electroacoustic music. Alone on stage, he runs the horn through pedals and synthesizers, stretching a single breath into something the size of a room.",
     "Solo performance is now the center of his work."
   ],
+  statementQuote: {text: "He is the definition of ‘ancient to the future’ on his instrument.", by: "Melvin Gibbs"},
   ownWords: {text: "This electronic journey had to go way out there just to come back to the instrument.",
              by: "Chris Ryan Williams in Kaput Mag",
              url: "https://kaput-mag.com/stories_en/chris-ryan-williams-im-a-relatively-introverted-person-leaving-my-house-to-get-on-the-bus-or-the-train-and-just-being-there-is-a-shared-experience-that-i-dont-take-for/"},
@@ -38,7 +39,9 @@ Object.assign(SITE, {
     text: "His debut LP was recorded live at Roulette in Brooklyn with Kalia Vandever on trombone and Patrick Shiroishi on saxophone, and came out on AKP Recordings in 2025.",
     url: "https://chriswilliamstpt.bandcamp.com/album/odu-vibration-ii",
     player: "1780442095",
-    quotes: [   // from the press kit, word for word: {text: "...", by: "..."}
+    quotes: [   // from the press kit, word for word: {text: "...", by: "...", url: "..."}
+      {text: "Odu: Vibration II is Williams’ strongest statement as a composer to date—an expansive and enveloping longform fusion of ambient atmospheres, otherworldly soundscaping, and some of the cleanest, purest tones that brass and reeds can produce.",
+       by: "Pitchfork", url: "https://pitchfork.com/reviews/albums/chris-williams-odu-vibration-ii/"}
     ]
   },
 
