@@ -25,8 +25,7 @@ Object.assign(SITE, {
   /* ---------- HOME: the statement ---------- */
   statement: "Chris Ryan Williams plays the trumpet as a source of resonance, texture and space.",
   statementMore: [
-    "He came up through jazz and works in electroacoustic music. Alone on stage, he runs the horn through pedals and synthesizers, stretching a single breath into something the size of a room.",
-    "Solo performance is now the center of his work."
+    "He came up through jazz and works in electroacoustic music. Alone on stage, he runs the horn through pedals and synthesizers, stretching a single breath into something the size of a room."
   ],
   statementQuote: {text: "He is the definition of ‘ancient to the future’ on his instrument.", by: "Melvin Gibbs"},
   ownWords: {text: "This electronic journey had to go way out there just to come back to the instrument.",

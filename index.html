@@ -156,7 +156,7 @@ form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:h
   const o = S.odu, yearAgo = new Date(today); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
   const towns = new Map(); past.filter(s => day(s) >= yearAgo).forEach(s => { if (!towns.has(town(s))) towns.set(town(s), s.url); });
   $("words").innerHTML = `
-    <div class="a"><p>${h(S.statement)} ${h(S.statementMore[0])}</p><p>${h(S.statementMore[1])}</p>${quote(S.statementQuote)}</div>
+    <div class="a"><p>${h(S.statement)} ${h(S.statementMore[0])}</p>${S.statementMore.slice(1).map(p => `<p>${h(p)}</p>`).join("")}${quote(S.statementQuote)}</div>
     <p class="c">${up[0] ? `His next show is in ${a(up[0].url, town(up[0]))} on ${fmt(up[0])}. ` : ""}In the past year he has played ${and([...towns].map(([t, u]) => a(u, t)))}. <a href="#shows">Every show</a></p>
     <h2 class="fit" data-rows="Odu:|Vibration II"></h2>
     <div class="b"><p class="big">${o.honors.map(h).join("<br>")}</p>${o.quotes.map(quote).join("")}<p>${h(o.text)} ${a(o.url, "Hear it")}</p></div>
