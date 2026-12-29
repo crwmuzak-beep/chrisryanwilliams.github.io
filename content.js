@@ -54,12 +54,9 @@ Object.assign(SITE, {
     {title: "Odu: Vibration II", year: "2025", by: "Chris Ryan Williams", note: "AKP Recordings. With Kalia Vandever and Patrick Shiroishi.", url: "https://chriswilliamstpt.bandcamp.com/album/odu-vibration-ii", player: "1780442095"},
     {title: "Enthalpy", year: "2026", by: "Ka Baird & Chris Ryan Williams", note: "Outside Time.", url: "https://kabaird.bandcamp.com/album/enthalpy", player: "2085506027"},
     {title: "STARK PHENOMENA", year: "2025", by: "HxH", note: "OFNOT. Duo with Lester St. Louis.", url: "https://hxhexpanse.bandcamp.com/album/stark-phenomena", player: "295639005"},
-    {title: "Live", year: "2022", by: "Chris Williams Quintet", note: "cow: Music / Astral Spirits. With Patrick Shiroishi, Joshua White, Eric Revis and Guillermo Brown.", url: "https://chriswilliamstpt.bandcamp.com/album/live", player: "416137709"},
-    {title: "mehahn", year: "2020", by: "Chris Ryan Williams", note: "With Ben Finley, Nick Hon, Kozue Matsumoto and Patrick Behnke.", url: "https://chriswilliamstpt.bandcamp.com/album/mehahn", player: "2165547558"}
   ],
   musicWith: [
-    {title: "Root Systems", year: "2025", by: "History Dog", note: "Otherly Love. With Shara Lunon, Luke Stewart and Lesley Mok.", url: "https://historydog.bandcamp.com"},
-    {title: "Sans Soleil", year: "2021", by: "Chris Williams & Patrick Shiroishi", note: "", url: "https://chriswilliamstpt.bandcamp.com/album/sans-soleil"}
+    {title: "Root Systems", year: "2025", by: "History Dog", note: "Otherly Love. With Shara Lunon, Luke Stewart and Lesley Mok.", url: "https://historydog.bandcamp.com/album/root-systems", player: "2006391568"},
   ],
 
   /* ---------- VIDEO ---------- */
