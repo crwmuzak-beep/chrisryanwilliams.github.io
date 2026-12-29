@@ -67,6 +67,8 @@ Object.assign(SITE, {
     /* Off the page until there is a working link: Vimeo returns "not found" for this one (checked 2026-12-28).
     {title: "Kumiko Moment I", note: "“A study on expanded trumpet.” Filmed and edited by Laura Sofía Pérez.",
      embed: "https://player.vimeo.com/video/1117768772", url: "https://vimeo.com/1117768772", site: "Vimeo"}, */
+    {title: "Vibration Trio at Long Play Festival", note: "Roulette, Brooklyn, May 1, 2026.",
+     embed: "https://www.youtube-nocookie.com/embed/IWTghKgMKKY", url: "https://www.youtube.com/watch?v=IWTghKgMKKY", site: "YouTube"},
     {title: "Odu: Vibration II, premiere", note: "Roulette, Brooklyn, April 16, 2024. With Kalia Vandever and Patrick Shiroishi.",
      embed: "https://www.youtube-nocookie.com/embed/4eXqFWTMJFc", url: "https://www.youtube.com/watch?v=4eXqFWTMJFc", site: "YouTube"}
   ],
