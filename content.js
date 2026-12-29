@@ -46,7 +46,7 @@ Object.assign(SITE, {
 
   /* ---------- HOME: recognition, kept to the strongest few ---------- */
   current: "Inaugural Contemporary Music Candidate, New England Conservatory",   // set large
-  recognition: "He has performed at the Venice Biennale, Carnegie Hall, MoMA PS1, Walt Disney Concert Hall, The Royal Danish Playhouse, Performa and Roulette, with commissions from the International Contemporary Ensemble, the American Composers Forum and MATA Festival.",
+  recognition: "He has performed at Carnegie Hall, MoMA PS1, Walt Disney Concert Hall, The Royal Danish Playhouse, Performa, Roulette and the Venice Architecture Biennale, with commissions from the International Contemporary Ensemble, the American Composers Forum and MATA Festival.",
 
   /* ---------- DISCOGRAPHY ---------- */
   music: [
@@ -123,7 +123,7 @@ Object.assign(SITE, {
   about: [
     "Chris Ryan Williams is a trumpeter and composer based in Brooklyn, New York. He came up through jazz and works in electroacoustic music, using pedals, synthesizers and the resonance of a space to extend what the trumpet can hold.",
     "His debut LP, Odu: Vibration II (AKP Recordings, 2025), reimagines a journey through Plato’s Cave. It was praised by Pitchfork and named one of NPR’s Best New Albums. In The Quietus, Peter Margasak described his earlier release Live as “dazzling collaged pieces that ricochet between improvised passages and written material.”",
-    "Williams has performed across the U.S. and Europe, including at the Venice Biennale, MoMA PS1, Carnegie Hall, the Performa Biennial, Walt Disney Concert Hall, The Royal Danish Playhouse, Roulette and National Sawdust. He is the Inaugural Contemporary Music Candidate for the Artist Diploma at New England Conservatory.",
+    "Williams has performed across the U.S. and Europe, including at MoMA PS1, Carnegie Hall, the Performa Biennial, Walt Disney Concert Hall, The Royal Danish Playhouse, Roulette, National Sawdust and the Venice Architecture Biennale. He is the Inaugural Contemporary Music Candidate for the Artist Diploma at New England Conservatory.",
     "He holds an MFA in Composer/Performer from California Institute of the Arts and a BFA in Jazz Performance from the University of Nevada, Reno. He has taught and lectured at CalArts, The New School, Longy School of Music of Bard College, UC Irvine, Stanford University, Brooklyn College and Pioneer Works, and is a facilitator with OneBeat."
   ]
 });
