@@ -46,6 +46,7 @@ Object.assign(SITE, {
 
   /* ---------- HOME: recognition, kept to the strongest few ---------- */
   current: "Inaugural Contemporary Music Candidate, New England Conservatory",   // set large
+  currentUrl: "https://necmusic.edu/the-college/professional-programs/institute-for-concert-artists/#apply",
   recognition: "He has performed at Carnegie Hall, MoMA PS1, Walt Disney Concert Hall, The Royal Danish Playhouse, Performa, Roulette and the Venice Architecture Biennale, with commissions from the International Contemporary Ensemble, the American Composers Forum and MATA Festival.",
 
   /* ---------- DISCOGRAPHY ---------- */
