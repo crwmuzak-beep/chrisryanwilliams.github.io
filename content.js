@@ -36,7 +36,7 @@ Object.assign(SITE, {
   /* ---------- HOME: Odu ---------- */
   odu: {
     honors: ["Pitchfork: 8.0", "NPR: Best New Albums"],   // set large
-    text: "His debut LP was recorded live at Roulette in Brooklyn with Kalia Vandever on trombone and Patrick Shiroishi on saxophone, and came out on AKP Recordings in 2025.",
+    text: "His debut LP joins three horns and glacial synthesizers in a slow descent into an imagined cave. It was recorded live at Roulette in Brooklyn with Kalia Vandever on trombone and Patrick Shiroishi on saxophone, and came out on AKP Recordings in 2025.",
     url: "https://chriswilliamstpt.bandcamp.com/album/odu-vibration-ii",
     player: "1780442095",
     quotes: [   // from the press kit, word for word: {text: "...", by: "...", url: "..."}
