@@ -63,8 +63,9 @@ Object.assign(SITE, {
   video: [
     {title: "Solo at Winter Tea", note: "Video by Harsh Alurkar. Recording by Mike Clemow.",
      embed: "https://www.youtube-nocookie.com/embed/3SW4U8RRF30", url: "https://www.youtube.com/watch?v=3SW4U8RRF30", site: "YouTube"},
+    /* Off the page until there is a working link: Vimeo returns "not found" for this one (checked 2026-12-28).
     {title: "Kumiko Moment I", note: "“A study on expanded trumpet.” Filmed and edited by Laura Sofía Pérez.",
-     embed: "https://player.vimeo.com/video/1117768772", url: "https://vimeo.com/1117768772", site: "Vimeo"},
+     embed: "https://player.vimeo.com/video/1117768772", url: "https://vimeo.com/1117768772", site: "Vimeo"}, */
     {title: "Odu: Vibration II, premiere", note: "Roulette, Brooklyn, April 16, 2024. With Kalia Vandever and Patrick Shiroishi.",
      embed: "https://www.youtube-nocookie.com/embed/4eXqFWTMJFc", url: "https://www.youtube.com/watch?v=4eXqFWTMJFc", site: "YouTube"}
   ],
