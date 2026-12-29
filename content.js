@@ -57,6 +57,7 @@ Object.assign(SITE, {
   ],
   musicWith: [
     {title: "Root Systems", year: "2025", by: "History Dog", note: "Otherly Love. With Shara Lunon, Luke Stewart and Lesley Mok.", url: "https://historydog.bandcamp.com/album/root-systems", player: "2006391568"},
+    {title: "Live", year: "2022", by: "Chris Williams Quintet", note: "cow: Music / Astral Spirits. With Patrick Shiroishi, Joshua White, Eric Revis and Guillermo Brown.", url: "https://chriswilliamstpt.bandcamp.com/album/live", player: "416137709"}
   ],
 
   /* ---------- VIDEO ---------- */
