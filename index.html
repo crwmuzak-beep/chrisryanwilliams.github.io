@@ -113,7 +113,7 @@ form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:h
 
 <main id="home" data-page>
   <section class="open">
-    <div class="line"><span class="ctl" id="ctl" hidden><button id="snd" type="button">Sound on</button><button id="pp" type="button">Pause</button></span></div>
+    <div class="line"><span class="ctl" id="ctl" hidden><button id="snd" type="button" hidden>Sound on</button><button id="pp" type="button">Play</button></span></div>
     <h1 class="fit" data-rows="Chris Ryan|Williams"></h1>
   </section>
   <section class="words" id="words"></section>
@@ -198,18 +198,18 @@ form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:h
   const dim = () => $("stage").style.setProperty("--dim", Math.min(.74, scrollY / innerHeight * .95).toFixed(3));
   addEventListener("scroll", dim, {passive: true}); dim();
 
-  /* ----- opening video (YouTube, silent until Sound on). The photo shows until it plays, and if it can't. ----- */
+  /* ----- opening video (YouTube). The photo stays until Play is pressed; the video is silent until Sound on, which only shows while it plays. ----- */
   const hero = $("stage");
-  let yt = null, off = calm, hideT;
+  let yt = null, off = true, hideT;
   const home = () => document.body.dataset.view === "home";
   const kick = () => { if (yt && !off && home() && yt.getPlayerState() !== 1) yt.playVideo(); };
   const rest = () => { if (yt) yt.pauseVideo(); };
-  const label = () => { $("pp").textContent = off ? "Play" : "Pause"; $("snd").textContent = !yt || yt.isMuted() ? "Sound on" : "Sound off"; };
+  const label = () => { $("snd").hidden = off; $("pp").textContent = off ? "Play" : "Pause"; $("snd").textContent = !yt || yt.isMuted() ? "Sound on" : "Sound off"; };
   if (LIVE && S.openingVideo) {
     window.onYouTubeIframeAPIReady = () => {
       const p = new YT.Player("yt", {
         videoId: S.openingVideo, host: "https://www.youtube-nocookie.com",
-        playerVars: {autoplay: calm ? 0 : 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, iv_load_policy: 3, fs: 0},
+        playerVars: {autoplay: 0, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, iv_load_policy: 3, fs: 0},
         events: {
           onReady() { yt = p; p.mute(); p.getIframe().tabIndex = -1; $("ctl").hidden = false; label(); kick(); },
           onStateChange(e) {
@@ -226,7 +226,7 @@ form button{padding:15px 16px;text-decoration:none;font-weight:600}form button:h
     document.head.append(Object.assign(document.createElement("script"), {src: "https://www.youtube.com/iframe_api"}));
   }
   $("pp").onclick = () => { off = !off; off ? rest() : kick(); label(); };
-  $("snd").onclick = () => { if (yt.isMuted()) { yt.unMute(); yt.setVolume(100); off = false; kick(); $("snd").textContent = "Sound off"; $("pp").textContent = "Pause"; } else { yt.mute(); $("snd").textContent = "Sound on"; } };
+  $("snd").onclick = () => { if (yt.isMuted()) { yt.unMute(); yt.setVolume(100); $("snd").textContent = "Sound off"; } else { yt.mute(); $("snd").textContent = "Sound on"; } };
   addEventListener("pointerdown", e => { if (!e.target.closest?.("button")) kick(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
 
