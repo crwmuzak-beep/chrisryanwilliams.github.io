@@ -4,10 +4,12 @@
    One line per show. date = YYYY-MM-DD. The page sorts and splits upcoming / past by itself. */
 SITE.shows = [
   {date: "2027-01-23", title: "New Music Circle: Chris Ryan Williams Vibration Trio", venue: "Schlafly Tap Room", city: "St. Louis, MO", url: "https://newmusiccircle.org/2026/07/06/chris-williams-vibration-trio/", note: "With Kalia Vandever & Patrick Shiroishi"},
+  {date: "2026-12-19", title: "DSLeepover: HxH", venue: "Light & Sound Design", city: "Brooklyn, NY", url: "https://lightandsound.design/e/121926", note: "With Lester St. Louis"},
   {date: "2026-12-17", title: "Ka Baird & Chris Ryan Williams: \"Enthalpy\" record release", venue: "Roulette Intermedium", city: "Brooklyn, NY", url: "https://roulette.org/event/ka-baird-chris-ryan-williams-leila-bordreuil-luke-stewart/", note: "With Leila Bordreuil & Luke Stewart"},
   {date: "2026-11-27", title: "JAZZ at MOCA featuring Chris Ryan Williams", venue: "Museum of Contemporary Art North Miami (MOCA Plaza)", city: "North Miami, FL", url: "https://www.mocanomi.org/posts/jazz-at-moca", note: "Free outdoor concert, 8pm"},
   {date: "2026-10-29", title: "HxH: an evening curated by 29speedway", venue: "TOKYO NODE", city: "Tokyo, Japan", url: "https://www.tokyoartbeat.com/en/events/-/Yoshirotten-Exhibition-Communication-with-the-Other-Side-Beyond-Earth/tokyo-node/2026-10-30", note: "With Dylan Henner · at YOSHIROTTEN's exhibition Transmissions with the Beyond"},
   {date: "2026-10-25", title: "Vibration Trio + Kalia Vandever", venue: "2220 Arts + Archives", city: "Los Angeles, CA", url: "https://dice.fm/event/bb2k2k-chris-ryan-williams-vibration-trio-kalia-vandever-25th-oct-2220-arts-archives-los-angeles-tickets", note: "Presented by 2220 Arts & Angel City Arts"},
+  {date: "2026-10-23", title: "Free Friday Nights: Live Music by Chris Ryan Williams", venue: "Whitney Museum of American Art", city: "New York, NY", url: "https://whitney.org/events/live-music-chris-ryan-williams", note: "Co-presented by Public Records"},
   {date: "2026-09-27", title: "Talk Low Music Festival: Chris Ryan Williams Vibration Trio", venue: "Woodward Theater", city: "Cincinnati, OH", url: "https://www.woodwardtheater.com/shows/talk-low-music-festival-maom-chris-ryan-williams-vibration-trio-ascension-day", note: "With múm & Ascension Day"},
   {date: "2026-09-19", title: "No Ordinary Festival: trio with Dimitra Kousteridou & Thodoris Ziarkas", venue: "Transcendance Art Space", city: "Thessaloniki, Greece", url: "https://noordinaryfestival.com/?page_id=46", note: ""},
   {date: "2026-09-18", title: "No Ordinary Festival: duo with Evi Nakou", venue: "Transcendance Art Space", city: "Thessaloniki, Greece", url: "https://noordinaryfestival.com/?page_id=46", note: ""},
@@ -15,6 +17,7 @@ SITE.shows = [
   {date: "2026-09-15", title: "Chris Ryan Williams & Sara Persico", venue: "KM28", city: "Berlin, Germany", url: "https://ra.co/events/2522855", note: "With Matthew Ryals + Eliad Wagner"},
   {date: "2026-09-13", title: "setten #11", venue: "90mil", city: "Berlin, Germany", url: "https://theleftberlin.com/setten-11/", note: "With Alyabani, Muqata'a x Fairouz Hasan, V1V1S3KT1ON"},
   {date: "2026-09-04", title: "Sound & Gravity: Chris Ryan Williams Vibration Trio", venue: "Hungry Brain", city: "Chicago, IL", url: "", note: "With Patrick Shiroishi & Kalia Vandever"},
+  {date: "2026-08-04", title: "HIGHSIGH / More Eaze / Chris Ryan Williams", venue: "Union Pool", city: "Brooklyn, NY", url: "https://donyc.com/events/2026/8/4/highsigh-more-eaze-chris-ryan-williams-tickets", note: ""},
   {date: "2026-07-03", title: "Fourth World Festival: HxH", venue: "Knockdown Center", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
   {date: "2026-06-21", title: "Artifact No. 26: solo set", venue: "Sleepwalk", city: "Brooklyn, NY", url: "", note: "With m preis, Drew Wesely, rocío sánchez, Hans Young Binter"},
   {date: "2026-05-15", title: "Cavernous Resonance (trumpet & electronics)", venue: "Roulette Intermedium", city: "Brooklyn, NY", url: "https://roulette.org/event/matt-evans-aquatic-house-chris-williams/", note: "With Laura Sofía Pérez, film/video"},
@@ -72,7 +75,9 @@ SITE.shows = [
   {date: "2023-07-13", title: "Present Sound / Dada Strain: HxH", venue: "", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
   {date: "2023-07-11", title: "In the Simulation: HxH", venue: "Bar Sun Down", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
   {date: "2023-05-30", title: "Assembly: HxH", venue: "Sisters", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
+  {date: "2022-11-29", title: "We Jazz Festival: Ka Baird & Chris Ryan Williams", venue: "GLO Hotel Art", city: "Helsinki, Finland", url: "https://wejazz.fi/2022/en/?p=736646", note: ""},
   {date: "2022-11-09", title: "HxH on the Will Shore Show", venue: "The Lot Radio", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
   {date: "2022-07-16", title: "International Anthem quarterly: HxH", venue: "Public Records", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
+  {date: "2022-06-23", title: "Suoni Per Il Popolo: Chris Ryan Williams", venue: "La Sala Rossa", city: "Montreal, QC", url: "https://suoniperilpopolo.org/artists/chris-williams", note: "With J. Pavone String Ensemble & New Hermitage"},
   {date: "2021-10-17", title: "Black Science Fiction 02: HxH (first HxH show)", venue: "St. Augustine Church", city: "New York, NY", url: "", note: "With Lester St. Louis"}
 ];
