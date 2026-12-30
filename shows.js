@@ -17,7 +17,7 @@ SITE.shows = [
   {date: "2026-09-15", title: "Chris Ryan Williams & Sara Persico", venue: "KM28", city: "Berlin, Germany", url: "https://ra.co/events/2522855", note: "With Matthew Ryals + Eliad Wagner"},
   {date: "2026-09-13", title: "setten #11", venue: "90mil", city: "Berlin, Germany", url: "https://theleftberlin.com/setten-11/", note: "With Alyabani, Muqata'a x Fairouz Hasan, V1V1S3KT1ON"},
   {date: "2026-09-04", title: "Sound & Gravity: Chris Ryan Williams Vibration Trio", venue: "Hungry Brain", city: "Chicago, IL", url: "", note: "With Patrick Shiroishi & Kalia Vandever"},
-  {date: "2026-08-04", title: "HIGHSIGH / More Eaze / Chris Ryan Williams", venue: "Union Pool", city: "Brooklyn, NY", url: "https://donyc.com/events/2026/8/4/highsigh-more-eaze-chris-ryan-williams-tickets", note: ""},
+  {date: "2026-08-04", title: "HIGHSIGH / More Eaze / Chris Ryan Williams", venue: "Union Pool", city: "Brooklyn, NY", url: "https://donyc.com/events/2026/8/4/highsigh-more-eaze-chris-ryan-williams-tickets", note: "HIGHSIGH album release"},
   {date: "2026-07-03", title: "Fourth World Festival: HxH", venue: "Knockdown Center", city: "Brooklyn, NY", url: "", note: "With Lester St. Louis"},
   {date: "2026-06-21", title: "Artifact No. 26: solo set", venue: "Sleepwalk", city: "Brooklyn, NY", url: "", note: "With m preis, Drew Wesely, rocío sánchez, Hans Young Binter"},
   {date: "2026-05-15", title: "Cavernous Resonance (trumpet & electronics)", venue: "Roulette Intermedium", city: "Brooklyn, NY", url: "https://roulette.org/event/matt-evans-aquatic-house-chris-williams/", note: "With Laura Sofía Pérez, film/video"},
